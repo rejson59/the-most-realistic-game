@@ -155,7 +155,7 @@ try {
   check('low/frame gameplay(spawn): pasmo ekspozycji', bandOk(gs, 0.08, 0.65), JSON.stringify({ mean: gs.mean, sd: gs.sd, blackFrac: gs.blackFrac }));
   const stLow = await waitStablePrograms(p1, 'lowGameplay', 40000);
   programs.lowGameplay = stLow ? stLow.programs : 0;
-  check('low/manifest programów gameplay', programs.lowGameplay >= MANIFEST.lowGameplayMin, 'programs=' + programs.lowGameplay + ' min=' + MANIFEST.lowGameplayMin);
+  check('low/manifest programów gameplay', programs.lowGameplay >= MANIFEST.lowGameplayMin && (MANIFEST.lowGameplayMax==null || programs.lowGameplay <= MANIFEST.lowGameplayMax), 'programs=' + programs.lowGameplay + ' min=' + MANIFEST.lowGameplayMin + ' max=' + MANIFEST.lowGameplayMax);
   await p1.mouse.move(240, 135);
   await p1.mouse.down();
   await p1.mouse.move(240, 180, { steps: 14 });
@@ -179,7 +179,7 @@ try {
   check('ultra/frame menu(ULTRA): pasmo ekspozycji', bandOk(ums, 0.02, 0.5), JSON.stringify({ mean: ums.mean, sd: ums.sd, blackFrac: ums.blackFrac }));
   const stUM = await waitStablePrograms(p2, 'ultraMenu', 60000);
   programs.ultraMenu = stUM ? stUM.programs : 0;
-  check('ultra/manifest programów menu', programs.ultraMenu >= MANIFEST.ultraMenuMin, 'programs=' + programs.ultraMenu + ' min=' + MANIFEST.ultraMenuMin);
+  check('ultra/manifest programów menu', programs.ultraMenu >= MANIFEST.ultraMenuMin && (MANIFEST.ultraMenuMax==null || programs.ultraMenu <= MANIFEST.ultraMenuMax), 'programs=' + programs.ultraMenu + ' min=' + MANIFEST.ultraMenuMin + ' max=' + MANIFEST.ultraMenuMax);
 
   await p2.evaluate(() => document.getElementById('endlessBtn').click()); /* parking */
   await sleep(6000);
@@ -188,7 +188,7 @@ try {
   check('ultra/frame parking: pasmo ekspozycji', bandOk(pks, 0.02, 0.85), JSON.stringify({ mean: pks.mean, sd: pks.sd, blackFrac: pks.blackFrac }));
   const stPK = await waitStablePrograms(p2, 'parking', 75000);
   programs.parking = stPK ? stPK.programs : 0;
-  check('ultra/manifest programów parking', programs.parking >= MANIFEST.parkingMin && (programs.parking - programs.ultraMenu) >= MANIFEST.parkingDeltaMin, 'programs=' + programs.parking + ' delta=' + (programs.parking - programs.ultraMenu) + ' min=' + MANIFEST.parkingMin + '/' + MANIFEST.parkingDeltaMin);
+  check('ultra/manifest programów parking', programs.parking >= MANIFEST.parkingMin && (programs.parking - programs.ultraMenu) >= MANIFEST.parkingDeltaMin && (MANIFEST.parkingMax==null || programs.parking <= MANIFEST.parkingMax), 'programs=' + programs.parking + ' delta=' + (programs.parking - programs.ultraMenu) + ' min=' + MANIFEST.parkingMin + '/' + MANIFEST.parkingDeltaMin + ' max=' + MANIFEST.parkingMax);
 
   await p2.evaluate(() => document.getElementById('endlessExitBtn').click()); /* reload do menu */
   await waitReady(p2);
@@ -200,7 +200,7 @@ try {
   check('ultra/frame pipes: pasmo ekspozycji', bandOk(pps, 0.02, 0.85), JSON.stringify({ mean: pps.mean, sd: pps.sd, blackFrac: pps.blackFrac }));
   const stPP = await waitStablePrograms(p2, 'pipes', 75000);
   programs.pipes = stPP ? stPP.programs : 0;
-  check('ultra/manifest programów pipes', programs.pipes >= MANIFEST.pipesMin && (programs.pipes - programs.ultraMenu) >= MANIFEST.pipesDeltaMin, 'programs=' + programs.pipes + ' deltaVsMenu=' + (programs.pipes - programs.ultraMenu) + ' min=' + MANIFEST.pipesMin + '/' + MANIFEST.pipesDeltaMin);
+  check('ultra/manifest programów pipes', programs.pipes >= MANIFEST.pipesMin && (programs.pipes - programs.ultraMenu) >= MANIFEST.pipesDeltaMin && (MANIFEST.pipesMax==null || programs.pipes <= MANIFEST.pipesMax), 'programs=' + programs.pipes + ' deltaVsMenu=' + (programs.pipes - programs.ultraMenu) + ' min=' + MANIFEST.pipesMin + '/' + MANIFEST.pipesDeltaMin + ' max=' + MANIFEST.pipesMax);
   const lockAttempts2 = await p2.evaluate(() => window.__lockAttempts || 0).catch(() => -1);
   console.log('lockAttempts(ultra)=', lockAttempts2);
   await p2.close();

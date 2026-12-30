@@ -230,3 +230,28 @@ Procedura: realne przechwytywanie renderu (menu → całe intro → gameplay: sp
 - **Wykryty i naprawiony defekt spawnu pipes**: stojak rur bloku środkowego chunku (0,0) stawał 2,1 m przed kamerą spawnu na wysokości 1,55 m (kocioł miał wartownika `AZZones.inSpawn`, stojak nie). Dodany ten sam wartownik dla stojaka; kadr spawnu pipes to teraz otwarta aleja maszyn.
 - **Obserwacja paranoiczna**: 729–804 programy w parkingu to ekstremalna liczba wariantów — kandydat na hitchy kompilacji przy streamingu na realnym GPU; do analizy w następnym kroku (unikalne `customProgramCacheKey`/warianty instancjonowane), bramka pełni rolę strażnika podłogi, nie sufitu.
 - **Wynik**: przebieg finalny PASS (wszystkie segmenty, 0 błędów shaderów/konsoli/pageerror na obu tierach); regresje: testA 15/15, testY 58/58, składnia OK. Dowody: `visual-audit/smoke/` (parking/pipes/report).
+
+## GPU GATE 2.1 (skok N+1 po raporcie użytkownika: glitche/lagi/prześwitujące ściany)
+
+Diagnoza (sonda Chromium/SwiftShader, marsz+sprint po parkingu ULTRA, `/tmp/cinecheck/look8.js`):
+
+- **Eksplozja programów shaderów (udowodniona i naprawiona).** `customProgramCacheKey` zwracał
+  `AZRIM`+`++seq`, `AZPOM`+`++seq`, `AZPLANAR1_`+`++seq` przy KAŻDYM wywołaniu — Three r160
+  przelicza klucz przy zmianach `lightsHash`, więc te same materiały dostawały nowy klucz
+  i kompilację od nowa. Parking rósł bez końca: 472→607→749→904→960→1016→1086 programów
+  podczas marszu (każda kompilacja = hitch; na prawdziwym sterowniku jeszcze gorzej).
+  L0 miał tę samą klasę błędu w mniejszej skali. Naprawa: `AZRIM1`/`AZPOM1`/`AZINT1` stałe
+  (shader identyczny, wartości w uniformach), planar: klucz przechwycony raz per materiał.
+  Po naprawie: parking plateau 136→142, L0 stabilne 78. Regresje E/G/J/N: 5/17/12/27 PASS.
+- **Manifest v2**: podłogi ~80% nowych pomiarów (parking 136, pipes 118, low 78, ultra-menu 55)
+  + SUFITY (~210%): parkingMax 300, pipesMax 250, lowGameplayMax 160, ultraMenuMax 110 —
+  bramka teraz łapie eksplozję wariantów w drugą stronę. Finalny przebieg: PASS (wszystkie klatki,
+  drag MAD 0.0460, 0 błędów shader/console/pageerror).
+- **„Widać przez ściany” — nie zreprodukowane w przechwyconych klatkach.** Portal BFS
+  (`azPortalTick`) symetryczny z definicji (`boundaryOpen` zależy tylko od współrzędnych granicy,
+  `carveV/carveH` spójne lokalnie), reset „wszystko widoczne” przy nie-backrooms/tytuł/`cam.y>4`.
+  Streaming najkrótszą drogą z budżetem 4 ms. Kadry L0 (obrót+marsz) i parkingu (marsz+sprint)
+  geometrycznie spójne. Główny podejrzany pozostaje: hitchy kompilacji sprawiające wrażenie
+  „psychodelicznego psucia” + rozmyte kadry marszowe SwiftShadera (efekty temporalne przy
+  1–3 fps). Do weryfikacji na prawdziwym GPU; jeśli prześwit występuje tam — następny trop:
+  `azInstCollector` bounding-sphere frustum culling i merged-cell buckets (`azMergePortalCells`).

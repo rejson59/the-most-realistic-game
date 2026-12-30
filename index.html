@@ -742,7 +742,7 @@ let azRimSeq=0;
 function azRimLight(mat,colorHex,power,strength){
   if(!mat || mat.userData.azRim) return mat;
   mat.userData.azRim=true;
-  mat.customProgramCacheKey=()=>'AZRIM'+(++azRimSeq);
+  mat.customProgramCacheKey=()=>'AZRIM1';   // GPU GATE 2.1: klucz STALY — sekwencyjny wymuszal nowa kompilacje przy kazdej zmianie lightsHash (eksplozja programow 472->1086)
   mat.onBeforeCompile=(sh)=>{
     sh.uniforms.azRimColor={value:new THREE.Color(colorHex)};
     sh.uniforms.azRimPow={value:power||3};
@@ -1054,7 +1054,7 @@ function addPlanarReflection(mat,strength){
   if(!mat || mat.userData.azPlanar) return mat;
   mat.userData.azPlanar=true;
   const prev=mat.onBeforeCompile;
-  mat.customProgramCacheKey=function(){ return 'AZPLANAR1_'+(++azPlanarSeq); };
+  const azPlanarKey='AZPLANAR1_'+(++azPlanarSeq); mat.customProgramCacheKey=()=>azPlanarKey;   // GPU GATE 2.1: klucz stabilny per material (nie per wywolanie)
   mat.onBeforeCompile=function(shader,rr){
     if(prev) prev(shader,rr);
     shader.uniforms.uAzPlanarTex=azPlanarTexU;
@@ -3917,7 +3917,7 @@ function addPom(mat,scale){
   if(!mat.userData.azHeight || mat.userData.azPom) return mat;
   mat.userData.azPom=true;
   mat.userData.azPomScale=scale||.02;
-  mat.customProgramCacheKey=()=>'AZPOM'+(++azPomSeq);
+  mat.customProgramCacheKey=()=>'AZPOM1';   // GPU GATE 2.1: klucz STALY (shader identyczny; uniformsy per-material z onBeforeCompile)
   mat.onBeforeCompile=(shader)=>{
     shader.uniforms.azPomHeight={value:mat.userData.azHeight};
     shader.uniforms.azPomScale={value:mat.userData.azPomScale};
@@ -4020,7 +4020,7 @@ function addInteriorMapping(mat,gain,depth){
   if(!tex || mat.userData.azInterior) return;
   mat.userData.azInterior=true;
   const seq=++azIntSeq;
-  mat.customProgramCacheKey=()=>'AZINT'+seq;
+  mat.customProgramCacheKey=()=>'AZINT1';   // GPU GATE 2.1: klucz STALY (seq zostaje jako licznik diagnostyczny)
   mat.onBeforeCompile=(sh)=>{
     sh.uniforms.azInteriorTex={value:tex};
     sh.uniforms.azGain={value:gain!=null?gain:1.5};

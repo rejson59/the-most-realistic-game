@@ -1,10 +1,14 @@
 {
-  "version": 1,
-  "note": "Dolne podłogi liczby programow shaderow (renderer.info.programs) per segment/lokacja, kalibracja 2026-12-28 na SwiftShaderze: lowGameplay=146, ultraMenu=80, parking=804, pipes=433. Podlogi ~80% pomiaru (parkingDelta 550, pipesDeltaVsMenu 280). Obnizanie wymaga analizy diffu programow; podwyzszac przy nowych materialach/passach.",
-  "lowGameplayMin": 120,
-  "ultraMenuMin": 64,
-  "parkingMin": 640,
-  "parkingDeltaMin": 550,
-  "pipesMin": 345,
-  "pipesDeltaMin": 280
+  "version": 2,
+  "note": "Widełki liczby programow shaderow (renderer.info.programs) per segment/lokacja. Kalibracja v2 po naprawie kluczy cache (GPU GATE 2.1): lowGameplay=78, ultraMenu=55, parking=142 (delta 87), pipes=118 (delta 63). Podlogi ~80% pomiaru, sufity ~210% pomiaru jako bezpiecznik przeciw eksplozji wariantow (historycznie parking rósł bez konca 472->1086 na sekwencyjnych kluczach AZRIM/AZPOM/AZPLANAR). Zmiany wartosci wymagaja analizy diffu programow.",
+  "lowGameplayMin": 62,
+  "lowGameplayMax": 160,
+  "ultraMenuMin": 44,
+  "ultraMenuMax": 110,
+  "parkingMin": 113,
+  "parkingDeltaMin": 60,
+  "parkingMax": 300,
+  "pipesMin": 94,
+  "pipesDeltaMin": 44,
+  "pipesMax": 250
 }
