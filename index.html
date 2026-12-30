@@ -4844,6 +4844,37 @@ function poolWallTex(rx=6,ry=2){ return canvasTex(512,512,(g,w,h)=>{ g.fillStyle
 function poolFloorTex(rx=8,ry=6){ return canvasTex(512,512,(g,w,h)=>{ g.fillStyle='#b9c4bc'; g.fillRect(0,0,w,h);
   const s=w/2; for(let y=0;y<2;y++)for(let x=0;x<2;x++){ g.fillStyle=(x+y)%2?'#cdd6cc':'#aeb9ae'; g.fillRect(x*s+4,y*s+4,s-8,s-8); }
   speckle(g,w,h,2200,['#98a69b','#e2eae2','#7e8f83'],1,3); },rx,ry); }
+function concreteSlabTex(base,joint,speckCols,rx,ry,stainFn){ return canvasTex(512,512,(g,w,h)=>{ g.fillStyle=base; g.fillRect(0,0,w,h);
+  for(let i=0;i<2;i++){ g.fillStyle='rgba(255,255,255,.05)'; g.fillRect(0,i*256,w,3); g.fillRect(i*256,0,3,h); }
+  g.fillStyle=joint; g.fillRect(0,0,w,5); g.fillRect(0,256,w,5); g.fillRect(0,0,5,h); g.fillRect(256,0,5,h);
+  speckle(g,w,h,2400,speckCols,1,3);
+  stainFn(g,w,h);
+  g.strokeStyle='rgba(38,38,40,.45)'; g.lineWidth=2;
+  for(let i=0;i<6;i++){ let x=Math.random()*w,y=Math.random()*h; g.beginPath(); g.moveTo(x,y);
+    for(let k=0;k<5;k++){ x+=(Math.random()-.5)*90; y+=(Math.random()-.5)*90; g.lineTo(x,y); } g.stroke(); }
+},rx,ry); }
+const parkingFloorTex2=(rx=6,ry=6)=>concreteSlabTex('#969ca1','rgba(42,44,48,.6)',['#7d838a','#b4b9be','#686e75'],rx,ry,(g,w,h)=>{
+  for(let i=0;i<14;i++){ g.fillStyle='rgba(26,28,32,'+rand(.22,.4).toFixed(2)+')'; g.beginPath();
+    g.ellipse(Math.random()*w,Math.random()*h,rand(16,70),rand(8,34),rand(0,3),0,7); g.fill(); }
+  g.strokeStyle='rgba(30,30,33,.38)';
+  for(let i=0;i<5;i++){ g.lineWidth=rand(9,17); g.beginPath(); g.arc(Math.random()*w,Math.random()*h,rand(60,190),rand(0,3),rand(3,5.2)); g.stroke(); }
+  for(let i=0;i<4;i++){ g.fillStyle='rgba(200,205,210,.10)'; g.fillRect(Math.random()*w,Math.random()*h,rand(30,90),rand(6,14)); }
+});
+const pipeFloorTex2=(rx=6,ry=6)=>concreteSlabTex('#8d8478','rgba(46,40,34,.65)',['#6f675c','#a2988a','#575046'],rx,ry,(g,w,h)=>{
+  for(let i=0;i<16;i++){ g.fillStyle='rgba(120,70,38,'+rand(.2,.38).toFixed(2)+')'; g.beginPath();
+    g.ellipse(Math.random()*w,Math.random()*h,rand(18,80),rand(10,40),rand(0,3),0,7); g.fill(); }
+  for(let i=0;i<10;i++){ g.fillStyle='rgba(70,44,26,'+rand(.25,.45).toFixed(2)+')'; g.beginPath();
+    g.ellipse(Math.random()*w,Math.random()*h,rand(6,22),rand(4,14),rand(0,3),0,7); g.fill(); }
+  for(let i=0;i<8;i++){ const x=Math.random()*w,y=Math.random()*h; const sg=g.createLinearGradient(x,y,x+rand(-30,30),y+rand(60,170));
+    sg.addColorStop(0,'rgba(96,58,32,.4)'); sg.addColorStop(1,'rgba(96,58,32,0)'); g.fillStyle=sg; g.fillRect(x,y,rand(3,8),rand(60,170)); }
+});
+const parkingPillarTex=()=>canvasTex(256,256,(g,w,h)=>{ g.fillStyle='#a8abb0'; g.fillRect(0,0,w,h);
+  speckle(g,w,h,1500,['#8f9297','#c2c5c9','#7c7f85'],1,2.5);
+  for(let i=0;i<12;i++){ g.fillStyle='rgba(90,92,96,.18)'; g.fillRect(Math.random()*w,0,rand(2,7),rand(h*.3,h*.8)); }
+  const gr=g.createLinearGradient(0,h*.55,0,h); gr.addColorStop(0,'rgba(52,50,46,0)'); gr.addColorStop(1,'rgba(52,50,46,.88)');
+  g.fillStyle=gr; g.fillRect(0,h*.55,w,h*.45);
+  g.fillStyle='rgba(40,38,34,.8)'; g.fillRect(0,h-6,w,6);
+},1,1);
 function useValve(st){
   if(st.solved) return;
   st.wheel.rotation.z+=1.5;
@@ -5254,6 +5285,7 @@ const backCarpetTex=canvasTex(512,512,(g,w,h)=>{
     g.ellipse(Math.random()*w,Math.random()*h,rand(28,110),rand(16,60),rand(0,3),0,7); g.fill(); }
 },8,8);   // WYGLAD: repeat 14->8 (mniej szumu z dala, plamy czytelne)
 const backCeilTex=ceilTex();
+const azLedMat=new THREE.MeshBasicMaterial({color:new THREE.Color(2.4,.25,.18)});   // FEEL: dioda landmarku orientacyjnego L0
 const EC_MATS={
   poolWall: new THREE.MeshStandardMaterial({map:poolWallTex(10,2),roughness:.5}),
   poolFloor:new THREE.MeshStandardMaterial({map:poolFloorTex(10,10),color:0xe2eae4,roughness:.25,metalness:0}),
@@ -5267,8 +5299,8 @@ const EC_MATS={
   glowPool:new THREE.MeshBasicMaterial({color:new THREE.Color(1.5,2.0,1.8)}),   // KROK G
   glowOffice:new THREE.MeshBasicMaterial({color:new THREE.Color(2.0,1.9,1.6)}),
   glowYellow:new THREE.MeshBasicMaterial({color:new THREE.Color(2.2,1.9,1.15)}),
-  parkingFloor:new THREE.MeshStandardMaterial({map:poolFloorTex(12,12),color:0xc4c7ca,roughness:.92}),
-  parkingPillar:new THREE.MeshStandardMaterial({color:0x9a9da2,roughness:.9}),
+  parkingFloor:new THREE.MeshStandardMaterial({map:parkingFloorTex2(6,6),roughness:.92}),   // WYGLAD 2: beton z plamami/olejem/lukami opon
+  parkingPillar:new THREE.MeshStandardMaterial({map:parkingPillarTex(),roughness:.9}),   // WYGLAD 2: beton slupa z brudem u dolu
   trim:trimMat,   // KROK D: trim-sheet bazy slupow/cokoly
   carRed:CAR_PAINTS[0].mat,   // KROK F: warianty lakieru
   carBlue:CAR_PAINTS[1].mat,
@@ -5277,7 +5309,7 @@ const EC_MATS={
   puddle:new THREE.MeshStandardMaterial({color:0x6f7f88,transparent:true,opacity:.5,roughness:.05,metalness:0}),
   lineYellow:new THREE.MeshBasicMaterial({color:0xbfa34a}),
   glowExit:new THREE.MeshBasicMaterial({color:new THREE.Color(.7,2.2,1.0)}),   // KROK G: znak wyjscia nad progiem
-  pipeFloor:new THREE.MeshStandardMaterial({map:poolFloorTex(12,12),color:0xa39c92,roughness:.95}),
+  pipeFloor:new THREE.MeshStandardMaterial({map:pipeFloorTex2(6,6),roughness:.95}),   // WYGLAD 2: beton z rdzawymi plamami/zaciekami
   rustPipe:new THREE.MeshStandardMaterial({color:0x8a5a3b,roughness:.82,metalness:.08}),
   steelPipe:new THREE.MeshPhysicalMaterial({color:0x8b9299,roughness:.32,metalness:.95,anisotropy:.6}),
   boiler:boilerPaintMat,   // KROK F
@@ -5315,7 +5347,7 @@ const ENDLESS_EXITS={
   pipes:{x:160,z:50,cx:5,cz:1}
 };
 let endlessExitHint=false, endlessExitBusy=false, _exitDist=1e9;   // FEEL: dystans do wyjscia dla HUD
-let _pipeSndT=2,_quakeT=15,_quakeDur=0;
+let _pipeSndT=2,_quakeT=15,_quakeDur=0,_ambT=9;
 function endlessExitDef(){ return ENDLESS_EXITS[endlessMode]||null; }
 function addEndlessExitDoor(grp,B,OX,OZ,lx,lz){
   B(.28,2.5,.3,lx-.72,1.25,lz,EC_MATS.darkMetal,true);
@@ -5436,7 +5468,7 @@ function generateBackroomsChunk(mx,mz){
   const flickIdx = panels.length && rng()<.55 ? (rng()*panels.length)|0 : -1;
   panels.forEach((pn,i)=>{
     if(i===flickIdx){ const mat=EC_MATS.glowYellow.clone(); chunk.ownedMats.push(mat);   // KROK U: panel migoczacy zostaje meshem
-      chunk.flicker.push({mat,base:mat.color.clone(),phase:rng()*20});
+      chunk.flicker.push({mat,base:mat.color.clone(),phase:rng()*20,wx:OX+pn.lx,wz:OZ+pn.lz});
       if(pn.rot) B(.55,.07,2.6,pn.lx,H-.07,pn.lz,mat); else B(2.6,.07,.55,pn.lx,H-.07,pn.lz,mat);
     } else {
       if(pn.rot) inst.add(azChamferGeo,EC_MATS.glowYellow,false,OX+pn.lx,H-.07,OZ+pn.lz,.55,.07,2.6); else inst.add(azChamferGeo,EC_MATS.glowYellow,false,OX+pn.lx,H-.07,OZ+pn.lz,2.6,.07,.55);   // KROK U: panele instancjonowane
@@ -5458,6 +5490,18 @@ function generateBackroomsChunk(mx,mz){
       seat.rotation.z=.6; seat.rotation.x=.3;
       const back=B(.5,.6,.07,lx-.2,.55,lz+.3,EC_MATS.plastic);
       back.rotation.z=.6;
+    }
+  }
+  { // FEEL: rzadki landmark orientacyjny — skrzynka z czerwona dioda standby (deterministycznie per chunk, ~32%)
+    const lrng=ecRng(mx*3+7,mz*5+11);
+    if(lrng()<.32){
+      for(let att=0;att<8;att++){
+        const lx=1.5+lrng()*(EC_CH-3), lz=1.5+lrng()*(EC_CH-3);
+        if(!cellClear(lx,lz)||nearGap(lx,lz)||AZZones.inSpawn(OX+lx,OZ+lz)||AZZones.inExit('backrooms',OX+lx,OZ+lz)) continue;
+        B(.55,.15,.4,lx,.075,lz,EC_MATS.darkMetal,true);
+        B(.1,.06,.1,lx,.18,lz,azLedMat);
+        break;
+      }
     }
   }
   chunk.cells={carveV:carveV,carveH:carveH,westOpen:westOpen,eastOpen:eastOpen,northOpen:northOpen,southOpen:southOpen};   // KROK V: graf portalu (komorki + otwory graniczne)
@@ -5564,7 +5608,7 @@ function generatePoolChunk(mx,mz){
   const flickIdx = panels.length && rng()<.3 ? (rng()*panels.length)|0 : -1;
   panels.forEach(([px,pz,rot],i)=>{
     if(i===flickIdx){ const mat=EC_MATS.glowPool.clone(); chunk.ownedMats.push(mat);   // KROK U: panel migoczacy zostaje meshem
-      chunk.flicker.push({mat,base:mat.color.clone(),phase:rng()*20}); azSparkRegister(OX+px,H-.15,OZ+pz,'spark');
+      chunk.flicker.push({mat,base:mat.color.clone(),phase:rng()*20,wx:OX+px,wz:OZ+pz}); azSparkRegister(OX+px,H-.15,OZ+pz,'spark');
       if(rot) B(.55,.07,3,px,H-.08,pz,mat); else B(3,.07,.55,px,H-.08,pz,mat);
     } else {
       if(rot) inst.add(azChamferGeo,EC_MATS.glowPool,false,OX+px,H-.08,OZ+pz,.55,.07,3); else inst.add(azChamferGeo,EC_MATS.glowPool,false,OX+px,H-.08,OZ+pz,3,.07,.55);   // KROK U: panele instancjonowane
@@ -5776,7 +5820,7 @@ function generateParkingChunk(mx,mz){
   const flickIdx = panels.length && rng()<.35 ? (rng()*panels.length)|0 : -1;
   panels.forEach(([px,pz,rot],i)=>{
     if(i===flickIdx){ const mat=EC_MATS.glowOffice.clone(); chunk.ownedMats.push(mat);   // KROK U: panel migoczacy zostaje meshem
-      chunk.flicker.push({mat,base:mat.color.clone(),phase:rng()*20}); azSparkRegister(OX+px,H-.15,OZ+pz,'spark');
+      chunk.flicker.push({mat,base:mat.color.clone(),phase:rng()*20,wx:OX+px,wz:OZ+pz}); azSparkRegister(OX+px,H-.15,OZ+pz,'spark');
       if(rot) B(.55,.07,3,px,H-.08,pz,mat); else B(3,.07,.55,px,H-.08,pz,mat);
     } else {
       if(rot) inst.add(azChamferGeo,EC_MATS.glowOffice,false,OX+px,H-.08,OZ+pz,.55,.07,3); else inst.add(azChamferGeo,EC_MATS.glowOffice,false,OX+px,H-.08,OZ+pz,3,.07,.55);
@@ -5908,7 +5952,7 @@ function generatePipeChunk(mx,mz){
   const flickIdx = panels.length && rng()<.3 ? (rng()*panels.length)|0 : -1;
   panels.forEach(([px,pz,rot],i)=>{
     if(i===flickIdx){ const mat=EC_MATS.glowOffice.clone(); chunk.ownedMats.push(mat);   // KROK U: panel migoczacy zostaje meshem
-      chunk.flicker.push({mat,base:mat.color.clone(),phase:rng()*20});
+      chunk.flicker.push({mat,base:mat.color.clone(),phase:rng()*20,wx:OX+px,wz:OZ+pz});
       if(rot) B(.55,.07,2.6,px,H-.08,pz,mat); else B(2.6,.07,.55,px,H-.08,pz,mat);
     } else {
       if(rot) inst.add(azChamferGeo,EC_MATS.glowOffice,false,OX+px,H-.08,OZ+pz,.55,.07,2.6); else inst.add(azChamferGeo,EC_MATS.glowOffice,false,OX+px,H-.08,OZ+pz,2.6,.07,.55);   // KROK U: panele instancjonowane
@@ -5985,6 +6029,18 @@ function processEndlessQueue(max=2){   // KROK Y: budzet czasowy kolejki (~4 ms/
 let _stillT=0; const _lastP={x:1e9,z:1e9};
 function updateEndless(dt,t){
   ensureEndlessChunks();
+  try{   // FEEL+WYGLAD 2: brzek swietlowek rosnie blisko migoczacego panelu (orientacja sluchowa) + odlegle dzwieki otoczenia
+    if(endlessMode==='backrooms'&&buzzGain){
+      let md=1e9;
+      for(const ch of endlessChunks.values()){ if(!ch.flicker) continue; for(const f of ch.flicker){ if(f.wx==null) continue; const dd=Math.hypot(player.pos.x-f.wx,player.pos.z-f.wz); if(dd<md) md=dd; } }
+      buzzGain.gain.value=.015+(md<1e8? Math.exp(-md/7)*.055 : 0);
+    }
+    _ambT-=dt;
+    if(_ambT<=0){ _ambT=16+Math.random()*20;
+      if(endlessMode==='backrooms') thudSound(.06);
+      else if(endlessMode==='parking') burst(240+Math.random()*120,.18,.035,'bandpass');
+    }
+  }catch(e){}
   if(postFallT<30) postFallT+=dt;
   if(_lastP.x>1e8){ _lastP.x=player.pos.x; _lastP.z=player.pos.z; }
   { const _mv=Math.hypot(player.pos.x-_lastP.x,player.pos.z-_lastP.z); _lastP.x=player.pos.x; _lastP.z=player.pos.z;

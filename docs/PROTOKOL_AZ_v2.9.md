@@ -310,3 +310,17 @@ Diagnoza sondami look10/look11 (kadry 640×360, LOW):
   (`addEndlessExitDoor`, wszystkie lokacje); HUD po usłyszeniu brzęku (<16 m) pokazuje
   `WYJŚCIE ~N M` zamiast ogólnego „GDZIEŚ DALEJ” (`_exitDist`).
 - Bramka PASS (marsz delta=0, audyt czysty), regresje S 55/55, X 63/63. Dowód: `visual-audit/feel-l0-flash.png`.
+
+## FEEL+WYGLĄD 2 (żywa lokacja: parking/pipes + orientacja L0)
+
+- **Tekstury podłóg:** parking i pipes współdzieliły czystą kratę pool. Nowe generatory
+  (`concreteSlabTex`): parking — płyty z fugami, plamy oleju, łuki opon, rysy; pipes —
+  naloty rdzy, zacieki. Słupy parkingu: beton z ciemnym brudem u podstawy (`parkingPillarTex`).
+- **Landmark orientacyjny L0:** ~32% chunków (deterministycznie z współrzędnych) dostaje skrzynkę
+  z czerwoną diodą standby (`azLedMat` HDR → bloom) poza strefami spawn/wyjścia — punkt pamięciowy.
+- **Audio orientacyjne:** panele migoczące zapisują pozycję (`wx/wz` we wszystkich 4 generatorach);
+  brzęk świetlówek w L0 rośnie wykładniczo przy zbliżaniu do najbliższego migotka
+  (`.015 + .055·exp(-d/7)`). Odległe, ciche zdarzenia otoczenia co 16–36 s (L0: stłumione uderzenie;
+  parking: daleki metaliczny dźwięk) — pipes miało już swoje.
+- Weryfikacja look12: parking/pipes geometrycznie i teksturalnie spójne, 0 błędów; bramka PASS
+  (marsz delta=10), regresje E 5/5, O 33/33. Dowód: `visual-audit/feel2-parking-pipes.png`.
