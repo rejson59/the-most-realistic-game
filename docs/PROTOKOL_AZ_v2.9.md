@@ -324,3 +324,18 @@ Diagnoza sondami look10/look11 (kadry 640×360, LOW):
   parking: daleki metaliczny dźwięk) — pipes miało już swoje.
 - Weryfikacja look12: parking/pipes geometrycznie i teksturalnie spójne, 0 błędów; bramka PASS
   (marsz delta=10), regresje E 5/5, O 33/33. Dowód: `visual-audit/feel2-parking-pipes.png`.
+
+## BODYCAM 1 (kierunek realizmu: obiektyw + ziarno + grade + tekstury 1024)
+
+Cel użytkownika: wygląd porównywalny do najbardziej realistycznych gier (Bodycam) — w warunkach
+Three.js/web realizowane jako estetyka bodycam zamiast fotorealizmu UE:
+- **Kompozytor:** dystorsja beczkowa (k=0.26, bodycam lens) w `huv` + aberracja chromatyczna
+  radialna (0.014·r²) na próbce sceny; bloom/streak/DOF podążają za `huv`.
+- **Ziarno filmu:** hash z `gl_FragCoord` + czas ścienny (`uHzT` odświeżany co klatkę renderu),
+  siła 0.032 liniowo (silniejsza w cieniach po sRGB) — pierwsza kalibracja 0.06 była za mocna
+  (śnieg analogowy), zweryfikowane kadrami look13 A/B.
+- **Grade:** sat 1.07→0.94, kontrast 1.045→1.13, lift 0.009→0.004 (twardszy, ciemniejszy obraz;
+  mean gate: gameplay .2606→.2383, parking .3174→.2916, pipes .2311→.1883 — w pasmach).
+- **Tekstury 1024:** tapeta L0 (motyw skalowany ×2 = ta sama skala świata), dywan, podłogi
+  parking/pipes (`concreteSlabTex` parametryzuje fugi od `w/2`), słupy 512.
+- Bramka PASS (marsz delta=0), regresja R 56/56. Dowód: `visual-audit/bodycam-l0-parking.png`.
