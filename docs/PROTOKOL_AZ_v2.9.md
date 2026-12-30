@@ -255,3 +255,28 @@ Diagnoza (sonda Chromium/SwiftShader, marsz+sprint po parkingu ULTRA, `/tmp/cine
   „psychodelicznego psucia” + rozmyte kadry marszowe SwiftShadera (efekty temporalne przy
   1–3 fps). Do weryfikacji na prawdziwym GPU; jeśli prześwit występuje tam — następny trop:
   `azInstCollector` bounding-sphere frustum culling i merged-cell buckets (`azMergePortalCells`).
+
+## GPU GATE 2.2 (skok N+1: sonda marszowa + audyt chunków + ubezpieczenie merge)
+
+Kontynuacja raportu użytkownika (glitche/lagi/prześwitujące ściany) — trop portal/instancing
+rozstrzygnięty audytem kodu vendored Three r160 i sondą runtime (`look9.js`):
+
+- `InstancedMesh.computeBoundingSphere()` w r160 iteruje instancje (getMatrixAt+union) —
+  wszystkie ręczne InstancedMesh gry (collector + pool/palms/grass/wheels) liczą sferę PO
+  wypełnieniu macierzy. Frustum culling instancji poprawny.
+- `azMergePortalCells`: oryginalne meshe kasowane dopiero po udanym concat materiału
+  (wcześniej porażka concat = geometria znikąd = dziura w ścianie). `azMergeStaticChunk`
+  poprawnie blokuje grupy `azCell`. `chunk.group.updateMatrixWorld(true)` przed merge —
+  macierze świeże. Grupy chunków w tożsamości, geometria w world-space — brak podwójnej
+  transformacji sfer cullingu.
+- Hook `window.__azChunkAudit()`: runtime'owy audyt (NaN sfery merged/instanced, puste
+  komórki portalu). Sonda look9: L0 25 chunków/574 grupy komórek/704 merged/25 instanced —
+  wszędzie nan=0, instBad=0, empty=0; parking 216–251 instanced czystych. Programy plateau:
+  L0 78 przez 40 s marszu, parking 136 przy streamingu 22→29 chunków. Kadry: geometria spójna,
+  brak dziur (rozmycie kadrów marszowych = artefakt efektów temporalnych SwiftShader 1–3 fps).
+- Bramka: nowy segment marszowy (25 s W po parkingu, delta programów ≤ `walkDeltaMax`=30;
+  pomiar delta=6) + check audytu chunków. Finalny przebieg PASS, 0 błędów. Regresje V 45/45, Y 58/58.
+
+Wniosek: klasa objawów „psucie/widać przez ściany” w przechwyconych warunkach sprowadza się do
+eksplozji kompilacji 2.1 (hitchy + wizualny chaos przy recompilacji). Jeśli objaw wróci na
+prawdziwym GPU — następny trop: sterownikowe różnice kompilacji (ANGLE/D3D) i telemetria sesji.

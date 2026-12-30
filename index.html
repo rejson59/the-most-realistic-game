@@ -3064,17 +3064,17 @@ function azMergePortalCells(chunk){
         try{ bg=g.index?g.toNonIndexed():g.clone(); }catch(e){ continue; }
         bg.applyMatrix4(m.matrixWorld);
         let rec=byMat.get(m.material);
-        if(!rec){ rec={list:[],cast:false}; byMat.set(m.material,rec); }
-        rec.list.push(bg);
+        if(!rec){ rec={list:[],cast:false,src:[]}; byMat.set(m.material,rec); }
+        rec.list.push(bg); rec.src.push(m);
         if(m.castShadow) rec.cast=true;
-        removed.add(m);
       }
       if(!byMat.size) continue;
       const cg=new THREE.Group();
       cg.userData.azCell=true;
       for(const e2 of byMat){
         const merged=azConcatGeoms(e2[1].list);
-        if(!merged) continue;
+        if(!merged) continue;   // GPU GATE 2.2: tylko udany concat kasuje oryginaly (inaczej dziura w scianie)
+        for(const sm of e2[1].src) removed.add(sm);
         const mm=new THREE.Mesh(merged,e2[0]);
         mm.castShadow=e2[1].cast;
         mm.receiveShadow=true;
@@ -8051,7 +8051,24 @@ window.__gameReady=true;
 /* GPU GATE: telemetria programow shaderow — kontrakt scene.userData.azShaderStats (narzedzie tools/gpu-smoke.mjs) */
 try{
   const azShaderTelemetry=()=>{ try{ const ri=renderer.info; const st={ programs:(ri&&ri.programs)? ri.programs.length : 0, calls:(ri&&ri.render)? ri.render.calls : 0, triangles:(ri&&ri.render)? ri.render.triangles : 0, at: Math.round(performance.now()) }; scene.userData.azShaderStats=st; return st; }catch(e){ return null; } };
-  window.__azShaderStats=azShaderTelemetry;   /* GPU GATE 2.0: odczyt liczby programow po kompilacjach per lokacja */
+  window.__azShaderStats=azShaderTelemetry;
+window.__azChunkAudit=function(){   // GPU GATE 2.2: audyt runtime chunkow (NaN sfery, puste komorki, instancje bez sfery)
+  try{
+    const out={chunks:0,cellGroups:0,emptyCells:0,mergedMeshes:0,nanSphere:0,instanced:0,instBad:0,perChunk:{}};
+    for(const [k,chunk] of endlessChunks){
+      out.chunks++;
+      let nan=0,inst=0,instBad=0,merged=0,cells=0,empty=0;
+      if(chunk.group) chunk.group.traverse(o=>{
+        if(o.isInstancedMesh){ inst++; const bs=o.boundingSphere; if(!bs||!isFinite(bs.radius)||!isFinite(bs.center.x)) instBad++; }
+        else if(o.isMesh&&o.userData&&o.userData.azMerged){ merged++; const bs=o.geometry.boundingSphere; if(bs&&(!isFinite(bs.radius)||!isFinite(bs.center.x))) nan++; }
+      });
+      if(chunk.cellGroups) for(const g of chunk.cellGroups){ if(g){ cells++; if(!g.children.length) empty++; } }
+      out.cellGroups+=cells; out.emptyCells+=empty; out.mergedMeshes+=merged; out.nanSphere+=nan; out.instanced+=inst; out.instBad+=instBad;
+      out.perChunk[k]={cells:cells,empty:empty,merged:merged,nan:nan,inst:inst,instBad:instBad};
+    }
+    return out;
+  }catch(e){ return {error:String(e)}; }
+};   /* GPU GATE 2.0: odczyt liczby programow po kompilacjach per lokacja */
   azShaderTelemetry();
   setTimeout(azShaderTelemetry, 4000);
 }catch(e){}

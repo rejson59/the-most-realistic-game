@@ -190,6 +190,17 @@ try {
   programs.parking = stPK ? stPK.programs : 0;
   check('ultra/manifest programów parking', programs.parking >= MANIFEST.parkingMin && (programs.parking - programs.ultraMenu) >= MANIFEST.parkingDeltaMin && (MANIFEST.parkingMax==null || programs.parking <= MANIFEST.parkingMax), 'programs=' + programs.parking + ' delta=' + (programs.parking - programs.ultraMenu) + ' min=' + MANIFEST.parkingMin + '/' + MANIFEST.parkingDeltaMin + ' max=' + MANIFEST.parkingMax);
 
+  /* marsz: programy musza plateauowac — regresja sekwencyjnych kluczy cache (GPU GATE 2.1/2.2) */
+  const walkMax = MANIFEST.walkDeltaMax != null ? MANIFEST.walkDeltaMax : 30;
+  await p2.keyboard.down('KeyW');
+  await sleep(25000);
+  await p2.keyboard.up('KeyW');
+  const stPK2 = await waitStablePrograms(p2, 'parkingWalk', 60000);
+  const walkDelta = (stPK2 ? stPK2.programs : 0) - programs.parking;
+  check('ultra/marsz: plateau programów', walkDelta >= 0 && walkDelta <= walkMax, 'delta=' + walkDelta + ' po=' + (stPK2 ? stPK2.programs : '?') + ' max=' + walkMax);
+  const audit = await p2.evaluate(() => window.__azChunkAudit ? window.__azChunkAudit() : null).catch(() => null);
+  check('ultra/marsz: audyt chunków', !!audit && audit.error == null && audit.nanSphere === 0 && audit.instBad === 0 && audit.emptyCells === 0, audit ? JSON.stringify({ chunks: audit.chunks, merged: audit.mergedMeshes, instanced: audit.instanced, nan: audit.nanSphere, instBad: audit.instBad, empty: audit.emptyCells }) : 'brak hooka __azChunkAudit');
+
   await p2.evaluate(() => document.getElementById('endlessExitBtn').click()); /* reload do menu */
   await waitReady(p2);
   await sleep(4000);
