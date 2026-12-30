@@ -132,6 +132,14 @@ try {
     args: ['--no-sandbox', '--disable-gpu-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--mute-audio', '--disable-dev-shm-usage'],
   });
 
+  /* ---------- KONTRAKT KLUCZY CACHE (statyczny): zadny customProgramCacheKey nie moze inkrementowac licznika ---------- */
+  try {
+    const gameSrc = fs.readFileSync(path.join(HERE, '..', 'index.html'), 'utf8');
+    const keyAssigns = [...gameSrc.matchAll(/customProgramCacheKey\s*=\s*([^;]+);/g)].map(m => m[1]);
+    const badKeys = keyAssigns.filter(a => a.includes('++'));
+    check('kontrakt kluczy cache: brak ++ w ciele klucza', keyAssigns.length >= 8 && badKeys.length === 0, 'kluczy=' + keyAssigns.length + ' podejrzanych=' + badKeys.length);
+  } catch (e) { check('kontrakt kluczy cache: brak ++ w ciele klucza', false, 'blad skanu: ' + e.message); }
+
   /* ---------- SEGMENT LOW: menu → intro → gameplay → drag ---------- */
   const p1 = await newPage();
   await p1.goto(url, { waitUntil: 'load', timeout: 120000 });
@@ -186,7 +194,9 @@ try {
   const pkBuf = await p2.screenshot({ path: path.join(OUT, 'parking.png') });
   const pks = await frameStats(p2, pkBuf); statsAll.parking = pks;
   check('ultra/frame parking: pasmo ekspozycji', bandOk(pks, 0.02, 0.85), JSON.stringify({ mean: pks.mean, sd: pks.sd, blackFrac: pks.blackFrac }));
+  const tPK0 = Date.now();
   const stPK = await waitStablePrograms(p2, 'parking', 75000);
+  const settleMs = { parkingMs: Date.now() - tPK0 };
   programs.parking = stPK ? stPK.programs : 0;
   check('ultra/manifest programów parking', programs.parking >= MANIFEST.parkingMin && (programs.parking - programs.ultraMenu) >= MANIFEST.parkingDeltaMin && (MANIFEST.parkingMax==null || programs.parking <= MANIFEST.parkingMax), 'programs=' + programs.parking + ' delta=' + (programs.parking - programs.ultraMenu) + ' min=' + MANIFEST.parkingMin + '/' + MANIFEST.parkingDeltaMin + ' max=' + MANIFEST.parkingMax);
 
@@ -200,6 +210,8 @@ try {
   check('ultra/marsz: plateau programów', walkDelta >= 0 && walkDelta <= walkMax, 'delta=' + walkDelta + ' po=' + (stPK2 ? stPK2.programs : '?') + ' max=' + walkMax);
   const audit = await p2.evaluate(() => window.__azChunkAudit ? window.__azChunkAudit() : null).catch(() => null);
   check('ultra/marsz: audyt chunków', !!audit && audit.error == null && audit.nanSphere === 0 && audit.instBad === 0 && audit.emptyCells === 0, audit ? JSON.stringify({ chunks: audit.chunks, merged: audit.mergedMeshes, instanced: audit.instanced, nan: audit.nanSphere, instBad: audit.instBad, empty: audit.emptyCells }) : 'brak hooka __azChunkAudit');
+  const snap = await p2.evaluate(() => window.__azSessionSnapshot ? window.__azSessionSnapshot() : null).catch(() => null);
+  check('ultra/telemetria: snapshot sesji', !!snap && snap.v === 1 && snap.programs && typeof snap.programs.programs === 'number' && typeof snap.renderer === 'string' && snap.audit && snap.audit.chunks >= 1, snap ? JSON.stringify({ renderer: (snap.renderer || '').slice(0, 60), programs: snap.programs.programs, chunks: snap.audit ? snap.audit.chunks : -1 }) : 'brak hooka __azSessionSnapshot');
 
   await p2.evaluate(() => document.getElementById('endlessExitBtn').click()); /* reload do menu */
   await waitReady(p2);
@@ -225,7 +237,7 @@ try {
   const strip = (o) => o ? { mean: o.mean, sd: o.sd, blackFrac: o.blackFrac } : null;
   const report = {
     pass: checks.every(c => c.ok), version: 2, url, totalMs: Date.now() - t0,
-    manifest: MANIFEST, programs, checks,
+    manifest: MANIFEST, programs, settleMs, checks,
     shaderErrors: shaderErrs, consoleErrors: otherErrs, pageErrors,
     stats: Object.fromEntries(Object.entries(statsAll).map(([k, v]) => [k, strip(v)])),
   };

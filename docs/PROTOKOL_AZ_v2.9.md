@@ -280,3 +280,16 @@ rozstrzygnięty audytem kodu vendored Three r160 i sondą runtime (`look9.js`):
 Wniosek: klasa objawów „psucie/widać przez ściany” w przechwyconych warunkach sprowadza się do
 eksplozji kompilacji 2.1 (hitchy + wizualny chaos przy recompilacji). Jeśli objaw wróci na
 prawdziwym GPU — następny trop: sterownikowe różnice kompilacji (ANGLE/D3D) i telemetria sesji.
+
+## GPU GATE 2.3 (skok N+1: telemetria sesji opt-in + kontrakt kluczy cache + settleMs)
+
+- **Telemetria sesji (opt-in, domyślnie WYŁ):** przycisk w menu głównym + `window.__azSessionSnapshot()`
+  (programy, nazwa GPU przez `WEBGL_debug_renderer_info`, statystyki klatek, podsumowanie audytu chunków,
+  tryb, UA). Wysyłka wyłącznie po kliknięciu i zapisanej zgodzie (`localStorage.azTelemetryOptIn`);
+  odbiornik Supabase REST (`AZ_TELEMETRY_CFG.url/key/table`) — pusta konfiguracja = tryb lokalny
+  (snapshot do schowka/konsoli). Bramka weryfikuje kształt snapshotu (SwiftShader: renderer ANGLE/Vulkan).
+- **Kontrakt kluczy cache w bramce:** skan statyczny `index.html` — każdy `customProgramCacheKey`
+  bez `++` w ciele przypisania (8 kluczy dziś). Regresja klasy 2.1 łapana przed uruchomieniem przeglądarki.
+- **`settleMs` w raporcie bramki:** czas od wejścia na parking do stabilizacji liczby programów
+  (trend kompilacji per lokacja; twardy strażnik pozostaje delta marszowa ≤30 — pomiar 4).
+- Finalny przebieg: PASS (kontrakt + snapshot + marsz + audyt), 0 błędów; regresje A 15/15, V 45/45.

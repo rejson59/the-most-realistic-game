@@ -191,7 +191,8 @@
     <button class="btn ghost azqBtn" data-q="high">WYSOKA</button>
     <button class="btn ghost azqBtn on" data-q="ultra">ULTRA</button><br><br>
     <button class="btn" id="netBtn">◎ SESJA SIECIOWA — WSPOLNE ZWIEDZANIE (SERWER: node server/netServer.mjs)</button><br><br>
-    <button class="btn ghost" id="netSpecBtn">◎ OBSERWUJ SESJE (SPECTATOR)</button>
+    <button class="btn ghost" id="netSpecBtn">◎ OBSERWUJ SESJE (SPECTATOR)</button><br><br>
+    <button class="btn ghost" id="telemBtn">◎ TELEMETRIA SESJI: WYL (klik = wlacz + wyslij snapshot diagnostyczny)</button> <button class="btn ghost" id="telemSendBtn" style="display:none">WYŚLIJ TERAZ</button> <span id="telemStatus" style="font-size:11px;opacity:.7"></span>
     <div id="loadErr">⚠ Nie udało się wczytać silnika 3D (biblioteki Three.js). Sprawdź połączenie i odśwież stronę.</div>
     <p class="warn">🎧 Gra ze słuchawkami. Zawiera migoczące światła. <span class="red">●</span> Zalecany komputer z myszą i klawiaturą.<br>
     Sekwencja: Level 0 Lobby → Level 1 Parking → Level 2 „Pipe Dreams” → Level 3 „Electrical Station” (w budowie). Stare sceny L4/L37 znajdziesz w trybie obserwatora.</p>
@@ -8069,6 +8070,56 @@ window.__azChunkAudit=function(){   // GPU GATE 2.2: audyt runtime chunkow (NaN 
     return out;
   }catch(e){ return {error:String(e)}; }
 };   /* GPU GATE 2.0: odczyt liczby programow po kompilacjach per lokacja */
+  /* GPU GATE 2.3: telemetria sesji OPT-IN. Konfiguracja Supabase pusta = tryb lokalny (snapshot do schowka).
+     Wysylka Wylacznie po kliknieciu przycisku i zapisanej zgodzie (localStorage azTelemetryOptIn).
+     Dane: liczby diagnostyczne + nazwa GPU (WEBGL_debug_renderer_info) + UA. Zero tresci gry/zrzutow. */
+  const AZ_TELEMETRY_CFG={ url:'', key:'', table:'az_session_telemetry' };
+  const azRendererStr=()=>{ try{ const gl=renderer.getContext(); const ext=gl.getExtension('WEBGL_debug_renderer_info'); return ext? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)||'') : ''; }catch(e){ return ''; } };
+  window.__azSessionSnapshot=function(){
+    try{
+      const au=window.__azChunkAudit? window.__azChunkAudit() : null;
+      return { v:1, at:new Date().toISOString(), ua:navigator.userAgent||'', renderer:azRendererStr(),
+        programs:azShaderTelemetry(), frameStats:(scene.userData&&scene.userData.azFrameStats)||null,
+        mode:(typeof endlessMode!=='undefined'? endlessMode : ''), started:!!started,
+        audit: au? { chunks:au.chunks, cellGroups:au.cellGroups, emptyCells:au.emptyCells, mergedMeshes:au.mergedMeshes, nanSphere:au.nanSphere, instanced:au.instanced, instBad:au.instBad } : null };
+    }catch(e){ return { v:1, error:String(e) }; }
+  };
+  const azTelemetryOptIn=()=>{ try{ return localStorage.getItem('azTelemetryOptIn')==='1'; }catch(e){ return false; } };
+  const azTelemetrySetStatus=(t)=>{ try{ const el=document.getElementById('telemStatus'); if(el) el.textContent=t; }catch(e){} };
+  const azTelemetryRefreshBtn=()=>{ try{
+    const b=document.getElementById('telemBtn'), sb=document.getElementById('telemSendBtn'); const on=azTelemetryOptIn();
+    if(b) b.textContent= on? '◎ TELEMETRIA SESJI: WL (klik = wylacz)' : '◎ TELEMETRIA SESJI: WYL (klik = wlacz + wyslij snapshot diagnostyczny)';
+    if(sb) sb.style.display= on? '' : 'none';
+  }catch(e){} };
+  window.__azTelemetrySend=function(){
+    try{
+      if(!azTelemetryOptIn()){ azTelemetrySetStatus('telemetria wylaczona'); return Promise.resolve(false); }
+      const snap=window.__azSessionSnapshot();
+      if(AZ_TELEMETRY_CFG.url&&AZ_TELEMETRY_CFG.key){
+        return fetch(AZ_TELEMETRY_CFG.url.replace(/\/+$/,'')+'/rest/v1/'+AZ_TELEMETRY_CFG.table,{
+          method:'POST', keepalive:true,
+          headers:{ 'Content-Type':'application/json', apikey:AZ_TELEMETRY_CFG.key, Authorization:'Bearer '+AZ_TELEMETRY_CFG.key, Prefer:'return=minimal' },
+          body:JSON.stringify(snap)
+        }).then(r=>{ azTelemetrySetStatus(r.ok? 'snapshot wyslany' : 'blad wysylki HTTP '+r.status); return r.ok; })
+          .catch(e=>{ azTelemetrySetStatus('blad wysylki'); return false; });
+      }
+      const txt=JSON.stringify(snap);
+      if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(()=>azTelemetrySetStatus('snapshot skopiowany do schowka (brak konfiguracji Supabase)'),()=>azTelemetrySetStatus('snapshot gotowy w konsoli'));
+      else azTelemetrySetStatus('snapshot gotowy w konsoli');
+      try{ console.info('[az-telemetria]', txt); }catch(e){}
+      return Promise.resolve(true);
+    }catch(e){ return Promise.resolve(false); }
+  };
+  try{
+    const tb=document.getElementById('telemBtn'), tsb=document.getElementById('telemSendBtn');
+    azTelemetryRefreshBtn();
+    if(tb) tb.addEventListener('click',()=>{ try{
+      if(azTelemetryOptIn()){ localStorage.removeItem('azTelemetryOptIn'); azTelemetrySetStatus('telemetria wylaczona'); }
+      else{ localStorage.setItem('azTelemetryOptIn','1'); azTelemetrySetStatus('wlaczona — wysylam snapshot…'); window.__azTelemetrySend(); }
+      azTelemetryRefreshBtn();
+    }catch(e){} });
+    if(tsb) tsb.addEventListener('click',()=>{ azTelemetrySetStatus('wysylam snapshot…'); window.__azTelemetrySend(); });
+  }catch(e){}
   azShaderTelemetry();
   setTimeout(azShaderTelemetry, 4000);
 }catch(e){}
