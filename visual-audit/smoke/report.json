@@ -1,8 +1,8 @@
 {
   "pass": true,
   "version": 2,
-  "url": "http://127.0.0.1:42373/index.html",
-  "totalMs": 394197,
+  "url": "http://127.0.0.1:34891/index.html",
+  "totalMs": 421466,
   "manifest": {
     "version": 2,
     "note": "Widełki liczby programow shaderow (renderer.info.programs) per segment/lokacja. Kalibracja v2 po naprawie kluczy cache (GPU GATE 2.1): lowGameplay=78, ultraMenu=55, parking=142 (delta 87), pipes=118 (delta 63). Podlogi ~80% pomiaru, sufity ~210% pomiaru jako bezpiecznik przeciw eksplozji wariantow (historycznie parking rósł bez konca 472->1086 na sekwencyjnych kluczach AZRIM/AZPOM/AZPLANAR). Zmiany wartosci wymagaja analizy diffu programow. walkDeltaMax=30: przyrost programow podczas 25 s marszu po parkingu (sonda look9: delta=0 przy streamingu 22->29 chunkow); regresja kluczy cache da setki.",
@@ -21,11 +21,11 @@
   "programs": {
     "lowGameplay": 78,
     "ultraMenu": 55,
-    "parking": 142,
+    "parking": 146,
     "pipes": 118
   },
   "settleMs": {
-    "parkingMs": 46819
+    "parkingMs": 54234
   },
   "checks": [
     {
@@ -36,7 +36,7 @@
     {
       "name": "low/boot: __gameReady",
       "ok": true,
-      "detail": "load+first-frame 16591 ms"
+      "detail": "load+first-frame 13619 ms"
     },
     {
       "name": "low/frame menu: pasmo ekspozycji + różnorodność",
@@ -46,12 +46,12 @@
     {
       "name": "low/frame intro: pasmo ekspozycji",
       "ok": true,
-      "detail": "{\"mean\":0.3088,\"sd\":0.174,\"blackFrac\":0.185}"
+      "detail": "{\"mean\":0.3086,\"sd\":0.1741,\"blackFrac\":0.185}"
     },
     {
       "name": "low/frame gameplay(spawn): pasmo ekspozycji",
       "ok": true,
-      "detail": "{\"mean\":0.2603,\"sd\":0.1045,\"blackFrac\":0}"
+      "detail": "{\"mean\":0.2606,\"sd\":0.1055,\"blackFrac\":0}"
     },
     {
       "name": "low/manifest programów gameplay",
@@ -61,7 +61,7 @@
     {
       "name": "low/drag-look: zmiana klatki, bez skoku luminancji",
       "ok": true,
-      "detail": "MAD=0.0460 sd=0.0912"
+      "detail": "MAD=0.0528 sd=0.0919"
     },
     {
       "name": "ultra/frame menu(ULTRA): pasmo ekspozycji",
@@ -81,12 +81,12 @@
     {
       "name": "ultra/manifest programów parking",
       "ok": true,
-      "detail": "programs=142 delta=87 min=113/60 max=300"
+      "detail": "programs=146 delta=91 min=113/60 max=300"
     },
     {
       "name": "ultra/marsz: plateau programów",
       "ok": true,
-      "detail": "delta=4 po=146 max=30"
+      "detail": "delta=0 po=146 max=30"
     },
     {
       "name": "ultra/marsz: audyt chunków",
@@ -101,7 +101,7 @@
     {
       "name": "ultra/frame pipes: pasmo ekspozycji",
       "ok": true,
-      "detail": "{\"mean\":0.2311,\"sd\":0.1048,\"blackFrac\":0}"
+      "detail": "{\"mean\":0.231,\"sd\":0.1048,\"blackFrac\":0}"
     },
     {
       "name": "ultra/manifest programów pipes",
@@ -129,18 +129,18 @@
       "blackFrac": 0.003
     },
     "lowIntro": {
-      "mean": 0.3088,
-      "sd": 0.174,
+      "mean": 0.3086,
+      "sd": 0.1741,
       "blackFrac": 0.185
     },
     "lowGameplay": {
-      "mean": 0.2603,
-      "sd": 0.1045,
+      "mean": 0.2606,
+      "sd": 0.1055,
       "blackFrac": 0
     },
     "lowDrag": {
-      "mean": 0.2305,
-      "sd": 0.0912,
+      "mean": 0.2315,
+      "sd": 0.0919,
       "blackFrac": 0
     },
     "ultraMenu": {
@@ -154,7 +154,7 @@
       "blackFrac": 0
     },
     "pipes": {
-      "mean": 0.2311,
+      "mean": 0.231,
       "sd": 0.1048,
       "blackFrac": 0
     }

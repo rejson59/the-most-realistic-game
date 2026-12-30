@@ -3289,7 +3289,7 @@ let azHitstopT=0;
 function azHitstop(sec){ const d=Math.max(0,sec||0); if(d>azHitstopT) azHitstopT=d; azPhysStats.hitstopTotal+=d; azPhysStats.hitstopCount++; }
 let azMicroAmp=0, azMicroT=0;
 function azMicroBump(a){ azMicroAmp=Math.min(1,azMicroAmp+Math.max(0,a||0)); }
-const AZ_BUF_MS=120, AZ_BUF_MAX=4;
+const AZ_BUF_MS=300, AZ_BUF_MAX=4;   // FEEL: okno bufora 300 ms (bylo 120 — przy hitchu press przepadal)
 const azBufQ=[];
 let azLookT0=0;
 function azBufPress(code){ try{ azBufQ.push({code:code,t:performance.now()}); }catch(e){ return; } if(azBufQ.length>AZ_BUF_MAX) azBufQ.shift(); azPhysStats.bufPresses++; }
@@ -3305,7 +3305,7 @@ function azBufConsume(){
     azApplyAction(it.code); }
 }
 function azApplyAction(code){
-  if(code==='KeyF'){ if(started&&!completed){ flashOn=!flashOn; flash.intensity=flashOn?42:0; clickSound(); if(flashOn) toast('Latarka wlaczona. Bateria w tym prototypie jest laskawa.',false,2200); } }
+  if(code==='KeyF'){ if(started&&!completed){ flashOn=!flashOn; flash.intensity=flashOn?150:0; clickSound(); if(flashOn) toast('Latarka wlaczona. Bateria w tym prototypie jest laskawa.',false,2200); } }
   else if(code==='KeyV'){ if((sceneLevel===3||sceneLevel===4||sceneLevel===5||sceneLevel===6)&&started&&!completed) toggleEndlessSpectator(); }
   else if(code==='KeyE'){ if(started&&!completed&&currentInteract&&!currentInteract.hold) currentInteract.onUse(); }
 }
@@ -5225,21 +5225,34 @@ const endlessFallTex=(()=>{ const tx=canvasTex(128,256,(g,w,h)=>{ g.clearRect(0,
   for(let i=0;i<70;i++){ g.strokeStyle=`rgba(205,238,242,${rand(.25,.75)})`; g.lineWidth=rand(1,3);
     const x=Math.random()*w; g.beginPath(); g.moveTo(x,0); g.lineTo(x+rand(-4,4),h); g.stroke(); } },2,3); return tx; })();
 const backWallTex=canvasTex(512,256,(g,w,h)=>{
-  const gr=g.createLinearGradient(0,0,0,h); gr.addColorStop(0,'#cdb45c'); gr.addColorStop(1,'#bfa553');
+  const gr=g.createLinearGradient(0,0,0,h); gr.addColorStop(0,'#d3ba66'); gr.addColorStop(.7,'#c6ab58'); gr.addColorStop(1,'#b3984c');
   g.fillStyle=gr; g.fillRect(0,0,w,h);
-  for(let x=0;x<w;x+=32){ g.fillStyle=(x/32)%2? 'rgba(120,95,40,.10)':'rgba(255,240,170,.08)'; g.fillRect(x,0,16,h); }
+  for(let x=0;x<w;x+=64){   // WYGLAD: pasy co 64 px (bylo 32 — falowanie/moire z dala)
+    g.fillStyle='rgba(118,92,38,.16)'; g.fillRect(x,0,3,h);
+    g.fillStyle='rgba(255,242,175,.10)'; g.fillRect(x+30,0,24,h);
+    g.fillStyle='rgba(120,95,40,.07)'; g.fillRect(x+56,0,5,h);
+  }
+  for(let x=32;x<w;x+=64) for(let y=28;y<h*.76;y+=52){   // romby motywu tapety (ciemny+jaskrawy offset)
+    g.fillStyle='rgba(110,86,34,.20)'; g.beginPath(); g.moveTo(x,y-11); g.lineTo(x+9,y); g.lineTo(x,y+11); g.lineTo(x-9,y); g.fill();
+    g.fillStyle='rgba(255,240,170,.13)'; g.beginPath(); g.moveTo(x,y-5); g.lineTo(x+4,y); g.lineTo(x,y+5); g.lineTo(x-4,y); g.fill();
+  }
   speckle(g,w,h,1600,['#a8893f','#e8d084','#8f7130'],1,2.5);
-  for(let i=0;i<9;i++){ g.fillStyle='rgba(115,88,38,.12)'; g.beginPath();
-    g.ellipse(Math.random()*w,Math.random()*h,rand(20,70),rand(10,34),rand(0,3),0,7); g.fill(); }
-  g.fillStyle='#6e5a33'; g.fillRect(0,h*.82,w,h*.18);
-  g.fillStyle='rgba(40,30,12,.55)'; g.fillRect(0,h*.82,w,4);
-},3,1);
+  for(let i=0;i<11;i++){ g.fillStyle='rgba(105,80,34,.17)'; g.beginPath();
+    g.ellipse(Math.random()*w,Math.random()*h,rand(24,84),rand(12,40),rand(0,3),0,7); g.fill(); }
+  for(let i=0;i<7;i++){ const sx=Math.random()*w, sw=rand(4,14), sl=rand(.2,.55);   // smugi brudu od sufitu
+    const sg=g.createLinearGradient(0,0,0,h*sl); sg.addColorStop(0,'rgba(84,64,28,.28)'); sg.addColorStop(1,'rgba(84,64,28,0)');
+    g.fillStyle=sg; g.fillRect(sx,0,sw,h*sl); }
+  g.fillStyle='#5d4a2a'; g.fillRect(0,h*.78,w,h*.22);   // cokół ciemniejszy/wyzszy
+  g.fillStyle='rgba(255,238,170,.20)'; g.fillRect(0,h*.78,w,3);
+  g.fillStyle='rgba(35,26,10,.6)'; g.fillRect(0,h*.78+3,w,4);
+  speckle(g,w,h,300,['#3a2d16','#7a6238'],1,3);
+},2,1);
 const backCarpetTex=canvasTex(512,512,(g,w,h)=>{
-  g.fillStyle='#87744e'; g.fillRect(0,0,w,h);
-  speckle(g,w,h,9500,['#6f5f3e','#9c8a60','#5d4f34','#a8946c'],1,2.5);
-  for(let i=0;i<12;i++){ g.fillStyle='rgba(90,72,40,.16)'; g.beginPath();
-    g.ellipse(Math.random()*w,Math.random()*h,rand(24,90),rand(14,50),rand(0,3),0,7); g.fill(); }
-},14,14);
+  g.fillStyle='#8f7c55'; g.fillRect(0,0,w,h);
+  speckle(g,w,h,9000,['#6f5f3e','#a68d5e','#57492f','#bfa678'],1,3);
+  for(let i=0;i<16;i++){ g.fillStyle='rgba(82,64,34,.20)'; g.beginPath();
+    g.ellipse(Math.random()*w,Math.random()*h,rand(28,110),rand(16,60),rand(0,3),0,7); g.fill(); }
+},8,8);   // WYGLAD: repeat 14->8 (mniej szumu z dala, plamy czytelne)
 const backCeilTex=ceilTex();
 const EC_MATS={
   poolWall: new THREE.MeshStandardMaterial({map:poolWallTex(10,2),roughness:.5}),
@@ -5301,7 +5314,7 @@ const ENDLESS_EXITS={
   parking:{x:165,z:45,cx:5,cz:1},
   pipes:{x:160,z:50,cx:5,cz:1}
 };
-let endlessExitHint=false, endlessExitBusy=false;
+let endlessExitHint=false, endlessExitBusy=false, _exitDist=1e9;   // FEEL: dystans do wyjscia dla HUD
 let _pipeSndT=2,_quakeT=15,_quakeDur=0;
 function endlessExitDef(){ return ENDLESS_EXITS[endlessMode]||null; }
 function addEndlessExitDoor(grp,B,OX,OZ,lx,lz){
@@ -5311,6 +5324,9 @@ function addEndlessExitDoor(grp,B,OX,OZ,lx,lz){
   const hole=new THREE.Mesh(new THREE.PlaneGeometry(1.24,2.42),new THREE.MeshBasicMaterial({color:0x020303,side:THREE.DoubleSide}));
   hole.position.set(OX+lx,1.21,OZ+lz); grp.add(hole);
   sign(grp,signTex(['WYŚCIE','NASTĘPNY LEVEL']),1.6,.5,OX+lx,2.95,OZ+lz+.24,0);
+  const azBar=new THREE.Mesh(new THREE.BoxGeometry(1.72,.1,.34),new THREE.MeshBasicMaterial({color:0xffb84d}));   // WYGLAD: bursztynowy pasek nad drzwiami (czytelnosc celu)
+  azBar.position.set(OX+lx,2.76,OZ+lz); grp.add(azBar);
+  const azGlow=new THREE.PointLight(0xffb84d,7,10,1.8); azGlow.position.set(OX+lx,2.5,OZ+lz+1.1); grp.add(azGlow);
 }
 function generateBackroomsChunk(mx,mz){
   const key=mx+','+mz, rng=ecRng(mx,mz);
@@ -5996,7 +6012,7 @@ function updateEndless(dt,t){
   }
   const exDef=endlessExitDef();
   if(exDef && !spectator && !endlessExitBusy){
-    const dEx=Math.hypot(player.pos.x-exDef.x, player.pos.z-exDef.z);
+    const dEx=Math.hypot(player.pos.x-exDef.x, player.pos.z-exDef.z); _exitDist=dEx;
     if(dEx<16 && !endlessExitHint){ endlessExitHint=true; beepSound(); toast('Słyszysz inny brzęk. Gdzieś blisko jest wyjście, którego nie powinno tu być.',false,4400); }
     if(dEx<1.15){
       try{ azNetInteract('exit',{x:exDef.x,z:exDef.z}); }catch(e){}   // KROK Z: claim interakcji (lag-comp po stronie serwera)
@@ -6017,7 +6033,7 @@ function updateEndless(dt,t){
     _endlessHudT=0;
     const ch=endlessChunks.get(pcx+','+pcz);
     const dist=Math.hypot(player.pos.x-15,player.pos.z-15);
-    const suffix = endlessMode==='pool' ? 'BEZ WYJŚCIA // BONUS' : 'WYJŚCIE GDZIEŚ DALEJ';
+    const suffix = endlessMode==='pool' ? 'BEZ WYJŚCIA // BONUS' : (endlessExitHint ? ('WYJŚCIE ~'+Math.round(_exitDist)+' M') : 'WYJŚCIE GDZIEŚ DALEJ');   // FEEL: dystans po uslyszeniu brzeku
     $('endlessCoords').textContent=
       `MAKROBLOK ${pcx},${pcz} · ${ch?ch.theme:'—'} · ${Math.round(dist)} M OD STARTU · ${suffix}`;
   }
@@ -8010,6 +8026,7 @@ function animate(){
   const t=clock.elapsedTime;
   azTimeTick(dt);   // KROK S: liczy azTimeScale i azSimT przed symulacja
   const dtR=dt;   // KROK S: czas rzeczywisty (adaptacja FPS, obwiednie)
+  try{ azBufConsume(); }catch(e){}   // FEEL: bufor akcji konsumowany co klatke renderu (fix gubienia KeyF/E przy niskim fps)
   const dtS=dt*azTimeScale;   // KROK S: dt symulacji skalowane slow-mo
   if(started && !completed){
     elapsed=(performance.now()-startTime)/1000;

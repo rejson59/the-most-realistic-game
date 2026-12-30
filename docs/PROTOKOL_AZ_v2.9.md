@@ -293,3 +293,20 @@ prawdziwym GPU — następny trop: sterownikowe różnice kompilacji (ANGLE/D3D)
 - **`settleMs` w raporcie bramki:** czas od wejścia na parking do stabilizacji liczby programów
   (trend kompilacji per lokacja; twardy strażnik pozostaje delta marszowa ≤30 — pomiar 4).
 - Finalny przebieg: PASS (kontrakt + snapshot + marsz + audyt), 0 błędów; regresje A 15/15, V 45/45.
+
+## FEEL+WYGLĄD 1 (iteracja gameplay/wygląd po odłożeniu multiplayera)
+
+Diagnoza sondami look10/look11 (kadry 640×360, LOW):
+
+- **Latarka bez widocznego efektu (naprawione — to był bug wejścia, nie mocy).** Bufor akcji
+  konsumowany tylko w kroku fizyki 120 Hz z oknem 120 ms (`performance.now`): przy hitchach
+  i <8 fps press KeyF/E przepadał przed konsumpcją. Fix: konsumpcja co klatkę renderu w
+  `animate()` + okno 300 ms + moc 42→150. Weryfikacja look11: A(off) vs B(on) diff z fuzz 12%
+  = 9596 px przy szumie bazowym 7029 px; wizualnie jaśniejszy pool na prawej ścianie/filarem.
+- **Tapeta L0 (wygląd):** pasy co 32 px przy repeat 3 dawały efekt falistej tektury i moiré.
+  Nowa tekstura: pasy co 64 px, romby motywu, smugi brudu od sufitu, ciemniejszy cokół (22%),
+  repeat (2,1). Dywan: repeat 14→8, jaśniejsza baza, większe plamy — mniej szumu z dala.
+- **Czytelność celu (gameplay):** bursztynowa listwa + PointLight nad drzwiami wyjścia
+  (`addEndlessExitDoor`, wszystkie lokacje); HUD po usłyszeniu brzęku (<16 m) pokazuje
+  `WYJŚCIE ~N M` zamiast ogólnego „GDZIEŚ DALEJ” (`_exitDist`).
+- Bramka PASS (marsz delta=0, audyt czysty), regresje S 55/55, X 63/63. Dowód: `visual-audit/feel-l0-flash.png`.
