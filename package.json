@@ -1,0 +1,26 @@
+{
+  "name": "the-most-realistic-game",
+  "version": "1.0.0",
+  "description": "The Backrooms ∞ — nieskończone levele liminal space; błądzij i znajduj wyjścia do kolejnych poziomów.",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "start": "python3 -m http.server 8000 --bind 0.0.0.0",
+    "test": "echo \"brak testów — gra manualna w przeglądarce\""
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/rejson59/the-most-realistic-game.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/rejson59/the-most-realistic-game/issues"
+  },
+  "homepage": "https://github.com/rejson59/the-most-realistic-game#readme",
+  "dependencies": {
+    "three": "^0.160.0"
+  }
+}

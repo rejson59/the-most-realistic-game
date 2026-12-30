@@ -1,0 +1,70 @@
+{
+  "pass": true,
+  "url": "http://127.0.0.1:39453/index.html",
+  "loadMs": 17864,
+  "fpsMenu": 16,
+  "preset": "low (gate) / viewport 480x270",
+  "checks": [
+    {
+      "name": "boot: __gameReady",
+      "ok": true,
+      "detail": "load+first-frame 17864 ms"
+    },
+    {
+      "name": "frame menu: nieczarna/niepusta",
+      "ok": true,
+      "detail": "{\"mean\":0.1107,\"sd\":0.1293,\"blackFrac\":0.003}"
+    },
+    {
+      "name": "frame intro: nieczarna/różnorodna",
+      "ok": true,
+      "detail": "{\"mean\":0.3088,\"sd\":0.174,\"blackFrac\":0.185}"
+    },
+    {
+      "name": "frame gameplay(spawn): nieczarna/różnorodna",
+      "ok": true,
+      "detail": "{\"mean\":0.2603,\"sd\":0.1045,\"blackFrac\":0}"
+    },
+    {
+      "name": "drag-look: klatka zmienia się po dragu w dół",
+      "ok": true,
+      "detail": "MAD=0.0475 sd=0.0894"
+    },
+    {
+      "name": "pointer-lock: próby obsłużone bez pageerror",
+      "ok": true,
+      "detail": "attempts=4 pageerrors=0"
+    },
+    {
+      "name": "shaders: 0 błędów kompilacji",
+      "ok": true,
+      "detail": "brak"
+    },
+    {
+      "name": "console: 0 błędów poza dozwolonymi",
+      "ok": true,
+      "detail": "brak"
+    }
+  ],
+  "shaderErrors": [],
+  "consoleErrors": [],
+  "pageErrors": [],
+  "stats": {
+    "menu": {
+      "mean": 0.1107,
+      "sd": 0.1293,
+      "blackFrac": 0.003
+    },
+    "intro": {
+      "mean": 0.3088,
+      "sd": 0.174,
+      "blackFrac": 0.185
+    },
+    "gameplay": {
+      "mean": 0.2603,
+      "sd": 0.1045,
+      "blackFrac": 0
+    },
+    "dragMAD": 0.0475
+  }
+}

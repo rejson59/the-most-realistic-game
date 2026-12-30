@@ -1,0 +1,13 @@
+{
+  "name": "backrooms-net-server",
+  "private": true,
+  "type": "module",
+  "version": "1.0.0",
+  "description": "Serwer autorytatywny sesji multiplayer The Backrooms ∞ (krok Z). Uruchomienie: npm install && node netServer.mjs (PORT env, domyslnie 8765).",
+  "scripts": {
+    "start": "node netServer.mjs"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}

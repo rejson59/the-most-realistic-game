@@ -1,0 +1,14 @@
+{
+  "name": "backrooms-gpu-smoke",
+  "private": true,
+  "type": "module",
+  "version": "1.0.0",
+  "description": "GPU GATE: headless render smoke gate (shader compile errors + blank-frame detection) for The Backrooms Infinity",
+  "scripts": {
+    "smoke": "node gpu-smoke.mjs"
+  },
+  "dependencies": {
+    "@sparticuz/chromium": "^158.0.1",
+    "puppeteer-core": "^26.3.0"
+  }
+}
