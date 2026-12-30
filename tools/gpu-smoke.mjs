@@ -1,11 +1,12 @@
-/* GPU GATE — automatyczna bramka smoke-renderu dla The Backrooms ∞.
-   Cel: wykryć regresje, których testy stubowe nie widzą:
-   (1) błędy kompilacji shaderów (czarny ekran / brakujące passes),
-   (2) puste lub jednokolorowe klatki (menu / intro / gameplay),
-   (3) błędy strony (pageerror, w tym nieobsłużone odrzucenia pointer-locka).
-   Uruchomienie:  cd tools && npm install && npm run smoke
-   Artefakty: tools/smoke-out/{menu,intro,gameplay,dragdown}.png + report.json
-   Wyjście: exit 0 = PASS, exit 1 = FAIL (szczegóły w report.json i na stdout). */
+/* GPU GATE 2.0 — bramka smoke-renderu dla The Backrooms ∞.
+   Wykrywa regresje niewidoczne dla testów stubowych:
+   (1) błędy kompilacji shaderów (consola), (2) czarne/puste klatki (statystyki luminancji
+   + pasma ekspozycji), (3) skoki luminancji klatka→klatka, (4) regresję liczby programów
+   shaderów per lokacja względem manifestu (tools/shader-manifest.json).
+   Segmenty: LOW (menu/intro/gameplay/drag) oraz ULTRA (menu→parking→reload→pipes),
+   ULTRA wymusza kompilację ścieżek tier>=2 (mgła wolumetryczna, DOF, AO, SSR).
+   Uruchomienie: cd tools && npm install && npm run smoke
+   Artefakty: tools/smoke-out/*.png + report.json. Exit 0 = PASS, 1 = FAIL. */
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -18,6 +19,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
 const OUT = path.join(HERE, 'smoke-out');
 fs.mkdirSync(OUT, { recursive: true });
+const MANIFEST = JSON.parse(fs.readFileSync(path.join(HERE, 'shader-manifest.json'), 'utf8'));
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.md': 'text/markdown; charset=utf-8', '.css': 'text/css' };
@@ -45,7 +47,7 @@ function check(name, ok, detail) {
 }
 
 /* Statystyki klatki liczone w przeglądarce (dekodowanie PNG przez <img>):
-   mean/sd luminancji, udział prawie-czarnych pikseli i sygnatura 24x14 do porównań między klatkami. */
+   mean/sd luminancji, udział prawie-czarnych pikseli, sygnatura 24x14 (kolumny co 4px). */
 async function frameStats(page, buf) {
   return page.evaluate(async (b64) => {
     const img = new Image();
@@ -72,12 +74,55 @@ function mad(a, b) {
   let s = 0; for (let i = 0; i < a.length; i++) s += Math.abs(a[i] - b[i]);
   return s / a.length;
 }
+function bandOk(st, lo, hi) { return st.mean >= lo && st.mean <= hi && st.sd > 0.04 && st.blackFrac < 0.97; }
 
 const { srv, port } = await startServer();
 const url = 'http://127.0.0.1:' + port + '/index.html';
 const consoleErrors = [], pageErrors = [], consoleLog = [];
+const programs = {};
+const statsAll = {};
 let browser = null;
 const t0 = Date.now();
+
+async function newPage() {
+  const page = await browser.newPage();
+  page.on('console', m => {
+    consoleLog.push('[' + m.type() + '] ' + m.text());
+    if (m.type() === 'error') consoleErrors.push(m.text());
+  });
+  page.on('pageerror', e => pageErrors.push(String(e && e.stack || e)));
+  /* CDP + pointer-lock: Chrome podstawia absolutne współrzędne jako movementX/Y (artefakt
+     harnessa, udowodniony rejestratorem). Bramka wymusza drag-fallback i liczy próby locka. */
+  await page.evaluateOnNewDocument(() => {
+    window.__lockAttempts = 0;
+    Element.prototype.requestPointerLock = function () { window.__lockAttempts++; return Promise.reject(new DOMException('gpu-smoke: pointer lock disabled', 'NotAllowedError')); };
+  });
+  await page.setViewport({ width: 480, height: 270 });
+  return page;
+}
+async function waitReady(page) {
+  await page.waitForFunction(() => window.__gameReady === true, { timeout: 120000, polling: 500 });
+}
+async function shaderStats(page) {
+  return page.evaluate(() => (window.__azShaderStats ? window.__azShaderStats() : null)).catch(() => null);
+}
+/* Czeka, aż liczba programów przestanie rosnąć (2 równe odczyty z rzędu) albo minie budżet. */
+async function waitStablePrograms(page, label, budgetMs = 75000) {
+  const t = Date.now();
+  let prev = -1, stable = 0, last = null;
+  while (Date.now() - t < budgetMs) {
+    const st = await shaderStats(page);
+    if (st && st.programs >= 0) {
+      last = st;
+      if (st.programs === prev) { stable++; if (stable >= 2) break; } else stable = 0;
+      prev = st.programs;
+    }
+    await sleep(2500);
+  }
+  console.log('programs[' + label + '] = ' + (last ? last.programs : 'null') + ' calls=' + (last ? last.calls : '-') + ' tris=' + (last ? last.triangles : '-'));
+  return last;
+}
+
 try {
   const exe = await chromium.executablePath();
   const env = { ...process.env };
@@ -86,75 +131,100 @@ try {
     executablePath: exe, headless: true, env,
     args: ['--no-sandbox', '--disable-gpu-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--mute-audio', '--disable-dev-shm-usage'],
   });
-  const page = await browser.newPage();
-  page.on('console', m => {
-    consoleLog.push('[' + m.type() + '] ' + m.text());
-    if (m.type() === 'error') consoleErrors.push(m.text());
-  });
-  page.on('pageerror', e => pageErrors.push(String(e && e.stack || e)));
-  /* Harness wymusza ścieżkę drag-fallback: przy CDP+pointer-lock Chrome podstawia absolutne
-     współrzędne jako movementX/Y (udowodniony artefakt). Licznik prób liczymy, odrzucenia
-     muszą zostać obsłużone przez kod gry (brak pageerror). */
-  await page.evaluateOnNewDocument(() => {
-    window.__lockAttempts = 0;
-    Element.prototype.requestPointerLock = function () { window.__lockAttempts++; return Promise.reject(new DOMException('gpu-smoke: pointer lock disabled', 'NotAllowedError')); };
-  });
-  await page.setViewport({ width: 480, height: 270 });
-  await page.goto(url, { waitUntil: 'load', timeout: 120000 });
-  await page.waitForFunction(() => window.__gameReady === true, { timeout: 90000 });
-  const loadMs = Date.now() - t0;
-  check('boot: __gameReady', true, 'load+first-frame ' + loadMs + ' ms');
 
+  /* ---------- SEGMENT LOW: menu → intro → gameplay → drag ---------- */
+  const p1 = await newPage();
+  await p1.goto(url, { waitUntil: 'load', timeout: 120000 });
+  await waitReady(p1);
+  check('low/boot: __gameReady', true, 'load+first-frame ' + (Date.now() - t0) + ' ms');
   await sleep(1800);
-  const menuBuf = await page.screenshot({ path: path.join(OUT, 'menu.png') });
-  const ms = await frameStats(page, menuBuf);
-  check('frame menu: nieczarna/niepusta', ms.sd > 0.025 && ms.blackFrac < 0.995, JSON.stringify({ mean: ms.mean, sd: ms.sd, blackFrac: ms.blackFrac }));
-
-  const fps = await page.evaluate(() => new Promise(res => {
-    let n = 0; const s = performance.now();
-    const L = () => { n++; if (performance.now() - s < 2000) requestAnimationFrame(L); else res(Math.round(n / 2)); };
-    requestAnimationFrame(L);
-  })).catch(() => -1);
-
-  await page.evaluate(() => { const b = document.querySelector('.azqBtn[data-q="low"]'); if (b) b.click(); });
+  const menuBuf = await p1.screenshot({ path: path.join(OUT, 'menu.png') });
+  const ms = await frameStats(p1, menuBuf); statsAll.lowMenu = ms;
+  check('low/frame menu: pasmo ekspozycji + różnorodność', bandOk(ms, 0.02, 0.5) && ms.sd > 0.025, JSON.stringify({ mean: ms.mean, sd: ms.sd, blackFrac: ms.blackFrac }));
+  await p1.evaluate(() => { const b = document.querySelector('.azqBtn[data-q="low"]'); if (b) b.click(); });
   await sleep(800);
-  await page.evaluate(() => document.getElementById('startBtn').click());
+  await p1.evaluate(() => document.getElementById('startBtn').click());
   await sleep(3500);
-  const introBuf = await page.screenshot({ path: path.join(OUT, 'intro.png') });
-  const is2 = await frameStats(page, introBuf);
-  check('frame intro: nieczarna/różnorodna', is2.mean > 0.03 && is2.sd > 0.045 && is2.blackFrac < 0.96, JSON.stringify({ mean: is2.mean, sd: is2.sd, blackFrac: is2.blackFrac }));
-
-  await page.keyboard.press('Enter'); /* skip intro -> spawn w Level 0 */
+  const introBuf = await p1.screenshot({ path: path.join(OUT, 'intro.png') });
+  const is2 = await frameStats(p1, introBuf); statsAll.lowIntro = is2;
+  check('low/frame intro: pasmo ekspozycji', bandOk(is2, 0.05, 0.75), JSON.stringify({ mean: is2.mean, sd: is2.sd, blackFrac: is2.blackFrac }));
+  await p1.keyboard.press('Enter');
   await sleep(5000);
-  const gameBuf = await page.screenshot({ path: path.join(OUT, 'gameplay.png') });
-  const gs = await frameStats(page, gameBuf);
-  check('frame gameplay(spawn): nieczarna/różnorodna', gs.mean > 0.035 && gs.sd > 0.045 && gs.blackFrac < 0.96, JSON.stringify({ mean: gs.mean, sd: gs.sd, blackFrac: gs.blackFrac }));
-
-  await page.mouse.move(240, 135);
-  await page.mouse.down();
-  await page.mouse.move(240, 180, { steps: 14 });
-  await page.mouse.up();
+  const gameBuf = await p1.screenshot({ path: path.join(OUT, 'gameplay.png') });
+  const gs = await frameStats(p1, gameBuf); statsAll.lowGameplay = gs;
+  check('low/frame gameplay(spawn): pasmo ekspozycji', bandOk(gs, 0.08, 0.65), JSON.stringify({ mean: gs.mean, sd: gs.sd, blackFrac: gs.blackFrac }));
+  const stLow = await waitStablePrograms(p1, 'lowGameplay', 40000);
+  programs.lowGameplay = stLow ? stLow.programs : 0;
+  check('low/manifest programów gameplay', programs.lowGameplay >= MANIFEST.lowGameplayMin, 'programs=' + programs.lowGameplay + ' min=' + MANIFEST.lowGameplayMin);
+  await p1.mouse.move(240, 135);
+  await p1.mouse.down();
+  await p1.mouse.move(240, 180, { steps: 14 });
+  await p1.mouse.up();
   await sleep(1000);
-  const dragBuf = await page.screenshot({ path: path.join(OUT, 'dragdown.png') });
-  const ds = await frameStats(page, dragBuf);
+  const dragBuf = await p1.screenshot({ path: path.join(OUT, 'dragdown.png') });
+  const ds = await frameStats(p1, dragBuf); statsAll.lowDrag = ds;
   const diff = mad(gs.sig, ds.sig);
-  check('drag-look: klatka zmienia się po dragu w dół', ds.sd > 0.04 && diff > 0.004, 'MAD=' + diff.toFixed(4) + ' sd=' + ds.sd);
-  const lockAttempts = await page.evaluate(() => window.__lockAttempts || 0).catch(() => -1);
-  check('pointer-lock: próby obsłużone bez pageerror', pageErrors.length === 0, 'attempts=' + lockAttempts + ' pageerrors=' + pageErrors.length);
+  check('low/drag-look: zmiana klatki, bez skoku luminancji', ds.sd > 0.04 && diff > 0.004 && diff < 0.35, 'MAD=' + diff.toFixed(4) + ' sd=' + ds.sd);
+  const lockAttempts1 = await p1.evaluate(() => window.__lockAttempts || 0).catch(() => -1);
+  console.log('lockAttempts(low)=', lockAttempts1);
+  await p1.close();
 
+  /* ---------- SEGMENT ULTRA: wymuszenie kompilacji tier>=2 + manifest per lokacja ---------- */
+  const p2 = await newPage();
+  await p2.goto(url, { waitUntil: 'load', timeout: 120000 });
+  await waitReady(p2);
+  await sleep(4000);
+  const umBuf = await p2.screenshot({ path: path.join(OUT, 'ultra-menu.png') });
+  const ums = await frameStats(p2, umBuf); statsAll.ultraMenu = ums;
+  check('ultra/frame menu(ULTRA): pasmo ekspozycji', bandOk(ums, 0.02, 0.5), JSON.stringify({ mean: ums.mean, sd: ums.sd, blackFrac: ums.blackFrac }));
+  const stUM = await waitStablePrograms(p2, 'ultraMenu', 60000);
+  programs.ultraMenu = stUM ? stUM.programs : 0;
+  check('ultra/manifest programów menu', programs.ultraMenu >= MANIFEST.ultraMenuMin, 'programs=' + programs.ultraMenu + ' min=' + MANIFEST.ultraMenuMin);
+
+  await p2.evaluate(() => document.getElementById('endlessBtn').click()); /* parking */
+  await sleep(6000);
+  const pkBuf = await p2.screenshot({ path: path.join(OUT, 'parking.png') });
+  const pks = await frameStats(p2, pkBuf); statsAll.parking = pks;
+  check('ultra/frame parking: pasmo ekspozycji', bandOk(pks, 0.02, 0.85), JSON.stringify({ mean: pks.mean, sd: pks.sd, blackFrac: pks.blackFrac }));
+  const stPK = await waitStablePrograms(p2, 'parking', 75000);
+  programs.parking = stPK ? stPK.programs : 0;
+  check('ultra/manifest programów parking', programs.parking >= MANIFEST.parkingMin && (programs.parking - programs.ultraMenu) >= MANIFEST.parkingDeltaMin, 'programs=' + programs.parking + ' delta=' + (programs.parking - programs.ultraMenu) + ' min=' + MANIFEST.parkingMin + '/' + MANIFEST.parkingDeltaMin);
+
+  await p2.evaluate(() => document.getElementById('endlessExitBtn').click()); /* reload do menu */
+  await waitReady(p2);
+  await sleep(4000);
+  await p2.evaluate(() => document.getElementById('pipesBtn').click()); /* pipes */
+  await sleep(6000);
+  const ppBuf = await p2.screenshot({ path: path.join(OUT, 'pipes.png') });
+  const pps = await frameStats(p2, ppBuf); statsAll.pipes = pps;
+  check('ultra/frame pipes: pasmo ekspozycji', bandOk(pps, 0.02, 0.85), JSON.stringify({ mean: pps.mean, sd: pps.sd, blackFrac: pps.blackFrac }));
+  const stPP = await waitStablePrograms(p2, 'pipes', 75000);
+  programs.pipes = stPP ? stPP.programs : 0;
+  check('ultra/manifest programów pipes', programs.pipes >= MANIFEST.pipesMin && (programs.pipes - programs.ultraMenu) >= MANIFEST.pipesDeltaMin, 'programs=' + programs.pipes + ' deltaVsMenu=' + (programs.pipes - programs.ultraMenu) + ' min=' + MANIFEST.pipesMin + '/' + MANIFEST.pipesDeltaMin);
+  const lockAttempts2 = await p2.evaluate(() => window.__lockAttempts || 0).catch(() => -1);
+  console.log('lockAttempts(ultra)=', lockAttempts2);
+  await p2.close();
+
+  /* ---------- Konsola globalnie ---------- */
   const shaderErrs = consoleErrors.filter(t => /Shader Error|not compiled|VALIDATE_STATUS/i.test(t));
   const otherErrs = consoleErrors.filter(t => !/Shader Error|not compiled|VALIDATE_STATUS/i.test(t) && !/favicon/i.test(t));
-  check('shaders: 0 błędów kompilacji', shaderErrs.length === 0, shaderErrs[0] ? shaderErrs[0].slice(0, 160) : 'brak');
-  check('console: 0 błędów poza dozwolonymi', otherErrs.length === 0 && pageErrors.length === 0, otherErrs[0] ? otherErrs[0].slice(0, 160) : 'brak');
+  check('shaders: 0 błędów kompilacji (oba segmenty)', shaderErrs.length === 0, shaderErrs[0] ? shaderErrs[0].slice(0, 160) : 'brak');
+  check('console: 0 błędów poza dozwolonymi + 0 pageerror', otherErrs.length === 0 && pageErrors.length === 0, otherErrs[0] ? otherErrs[0].slice(0, 160) : 'brak');
 
-  const report = { pass: checks.every(c => c.ok), url, loadMs, fpsMenu: fps, preset: 'low (gate) / viewport 480x270', checks, shaderErrors: shaderErrs, consoleErrors: otherErrs, pageErrors, stats: { menu: { mean: ms.mean, sd: ms.sd, blackFrac: ms.blackFrac }, intro: { mean: is2.mean, sd: is2.sd, blackFrac: is2.blackFrac }, gameplay: { mean: gs.mean, sd: gs.sd, blackFrac: gs.blackFrac }, dragMAD: +diff.toFixed(4) } };
+  const strip = (o) => o ? { mean: o.mean, sd: o.sd, blackFrac: o.blackFrac } : null;
+  const report = {
+    pass: checks.every(c => c.ok), version: 2, url, totalMs: Date.now() - t0,
+    manifest: MANIFEST, programs, checks,
+    shaderErrors: shaderErrs, consoleErrors: otherErrs, pageErrors,
+    stats: Object.fromEntries(Object.entries(statsAll).map(([k, v]) => [k, strip(v)])),
+  };
   fs.writeFileSync(path.join(OUT, 'report.json'), JSON.stringify(report, null, 2));
   fs.writeFileSync(path.join(OUT, 'console.log'), consoleLog.join('\n'));
-  console.log(report.pass ? 'GPU GATE: PASS' : 'GPU GATE: FAIL');
+  console.log(report.pass ? 'GPU GATE 2.0: PASS' : 'GPU GATE 2.0: FAIL');
   process.exitCode = report.pass ? 0 : 1;
 } catch (e) {
   check('smoke-run', false, String(e && e.stack || e).slice(0, 300));
-  fs.writeFileSync(path.join(OUT, 'report.json'), JSON.stringify({ pass: false, checks, consoleErrors, pageErrors, fatal: String(e && e.stack || e) }, null, 2));
+  fs.writeFileSync(path.join(OUT, 'report.json'), JSON.stringify({ pass: false, version: 2, checks, programs, consoleErrors, pageErrors, fatal: String(e && e.stack || e) }, null, 2));
   process.exitCode = 1;
 } finally {
   try { if (browser) await browser.close(); } catch (_) {}

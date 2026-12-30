@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "note": "Dolne podłogi liczby programow shaderow (renderer.info.programs) per segment/lokacja, kalibracja 2026-12-28 na SwiftShaderze: lowGameplay=146, ultraMenu=80, parking=804, pipes=433. Podlogi ~80% pomiaru (parkingDelta 550, pipesDeltaVsMenu 280). Obnizanie wymaga analizy diffu programow; podwyzszac przy nowych materialach/passach.",
+  "lowGameplayMin": 120,
+  "ultraMenuMin": 64,
+  "parkingMin": 640,
+  "parkingDeltaMin": 550,
+  "pipesMin": 345,
+  "pipesDeltaMin": 280
+}

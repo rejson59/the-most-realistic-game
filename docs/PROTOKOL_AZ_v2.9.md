@@ -222,3 +222,11 @@ Procedura: realne przechwytywanie renderu (menu → całe intro → gameplay: sp
 - **Pierwszy przebieg bramki: PASS 8/8** — boot 17,9 s (SwiftShader, środowisko), menu mean 0,111/sd 0,129, intro 0,309/0,174, gameplay 0,260/0,105 (blackFrac 0), drag MAD 0,0475, próby pointer-locka 4 obsłużone, 0 błędów shaderów/konsoli/pageerror (jedynie warn `KHR_parallel_shader_compile` ze SwiftSadera).
 - **Regresje po telemetrii**: składnia OK, testY 58/58. Harness kanoniczny i testy E/O/R/S/X bez zmian względem audytu wizualnego.
 - **Linia bazowa**: commit + tag `v2.9-visual` domykają stan A–Z + naprawy wizualne + GPU GATE w repozytorium.
+
+## GPU GATE 2.0 (skok N+1)
+
+- **Forma**: `tools/gpu-smoke.mjs` v2 — segment LOW (menu/intro/gameplay/drag) + segment ULTRA (menu→parking→reload→pipes) wymuszający kompilację ścieżek tier≥2; pasma ekspozycji per klatka (poza progami czerni), detekcja skoku luminancji przy dragu (MAD<0,35), manifest programów `tools/shader-manifest.json` z podłogami per lokacja odczytywanymi z `window.__azShaderStats()` (= `scene.userData.azShaderStats`, produkcyjny hook telemetrii).
+- **Kalibracja (SwiftShader, 480×270)**: programy — lowGameplay 145–146, ultraMenu 80, parking 729–804 (rozrzut zależny od tempa streamingu chunków przy pollingu stabilności), pipes 433. Podłogi manifestu ~80% pomiaru (120/64/640+delta550/345+delta280).
+- **Wykryty i naprawiony defekt spawnu pipes**: stojak rur bloku środkowego chunku (0,0) stawał 2,1 m przed kamerą spawnu na wysokości 1,55 m (kocioł miał wartownika `AZZones.inSpawn`, stojak nie). Dodany ten sam wartownik dla stojaka; kadr spawnu pipes to teraz otwarta aleja maszyn.
+- **Obserwacja paranoiczna**: 729–804 programy w parkingu to ekstremalna liczba wariantów — kandydat na hitchy kompilacji przy streamingu na realnym GPU; do analizy w następnym kroku (unikalne `customProgramCacheKey`/warianty instancjonowane), bramka pełni rolę strażnika podłogi, nie sufitu.
+- **Wynik**: przebieg finalny PASS (wszystkie segmenty, 0 błędów shaderów/konsoli/pageerror na obu tierach); regresje: testA 15/15, testY 58/58, składnia OK. Dowody: `visual-audit/smoke/` (parking/pipes/report).

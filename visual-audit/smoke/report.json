@@ -1,47 +1,92 @@
 {
   "pass": true,
-  "url": "http://127.0.0.1:39453/index.html",
-  "loadMs": 17864,
-  "fpsMenu": 16,
-  "preset": "low (gate) / viewport 480x270",
+  "version": 2,
+  "url": "http://127.0.0.1:37807/index.html",
+  "totalMs": 372890,
+  "manifest": {
+    "version": 1,
+    "note": "Dolne podłogi liczby programow shaderow (renderer.info.programs) per segment/lokacja, kalibracja 2026-12-28 na SwiftShaderze: lowGameplay=146, ultraMenu=80, parking=804, pipes=433. Podlogi ~80% pomiaru (parkingDelta 550, pipesDeltaVsMenu 280). Obnizanie wymaga analizy diffu programow; podwyzszac przy nowych materialach/passach.",
+    "lowGameplayMin": 120,
+    "ultraMenuMin": 64,
+    "parkingMin": 640,
+    "parkingDeltaMin": 550,
+    "pipesMin": 345,
+    "pipesDeltaMin": 280
+  },
+  "programs": {
+    "lowGameplay": 145,
+    "ultraMenu": 80,
+    "parking": 729,
+    "pipes": 433
+  },
   "checks": [
     {
-      "name": "boot: __gameReady",
+      "name": "low/boot: __gameReady",
       "ok": true,
-      "detail": "load+first-frame 17864 ms"
+      "detail": "load+first-frame 16296 ms"
     },
     {
-      "name": "frame menu: nieczarna/niepusta",
+      "name": "low/frame menu: pasmo ekspozycji + różnorodność",
       "ok": true,
       "detail": "{\"mean\":0.1107,\"sd\":0.1293,\"blackFrac\":0.003}"
     },
     {
-      "name": "frame intro: nieczarna/różnorodna",
+      "name": "low/frame intro: pasmo ekspozycji",
       "ok": true,
-      "detail": "{\"mean\":0.3088,\"sd\":0.174,\"blackFrac\":0.185}"
+      "detail": "{\"mean\":0.3089,\"sd\":0.174,\"blackFrac\":0.185}"
     },
     {
-      "name": "frame gameplay(spawn): nieczarna/różnorodna",
+      "name": "low/frame gameplay(spawn): pasmo ekspozycji",
       "ok": true,
-      "detail": "{\"mean\":0.2603,\"sd\":0.1045,\"blackFrac\":0}"
+      "detail": "{\"mean\":0.2601,\"sd\":0.1048,\"blackFrac\":0}"
     },
     {
-      "name": "drag-look: klatka zmienia się po dragu w dół",
+      "name": "low/manifest programów gameplay",
       "ok": true,
-      "detail": "MAD=0.0475 sd=0.0894"
+      "detail": "programs=145 min=120"
     },
     {
-      "name": "pointer-lock: próby obsłużone bez pageerror",
+      "name": "low/drag-look: zmiana klatki, bez skoku luminancji",
       "ok": true,
-      "detail": "attempts=4 pageerrors=0"
+      "detail": "MAD=0.0460 sd=0.0911"
     },
     {
-      "name": "shaders: 0 błędów kompilacji",
+      "name": "ultra/frame menu(ULTRA): pasmo ekspozycji",
+      "ok": true,
+      "detail": "{\"mean\":0.1107,\"sd\":0.1293,\"blackFrac\":0.003}"
+    },
+    {
+      "name": "ultra/manifest programów menu",
+      "ok": true,
+      "detail": "programs=80 min=64"
+    },
+    {
+      "name": "ultra/frame parking: pasmo ekspozycji",
+      "ok": true,
+      "detail": "{\"mean\":0.3165,\"sd\":0.1611,\"blackFrac\":0}"
+    },
+    {
+      "name": "ultra/manifest programów parking",
+      "ok": true,
+      "detail": "programs=729 delta=649 min=640/550"
+    },
+    {
+      "name": "ultra/frame pipes: pasmo ekspozycji",
+      "ok": true,
+      "detail": "{\"mean\":0.2221,\"sd\":0.112,\"blackFrac\":0}"
+    },
+    {
+      "name": "ultra/manifest programów pipes",
+      "ok": true,
+      "detail": "programs=433 deltaVsMenu=353 min=345/280"
+    },
+    {
+      "name": "shaders: 0 błędów kompilacji (oba segmenty)",
       "ok": true,
       "detail": "brak"
     },
     {
-      "name": "console: 0 błędów poza dozwolonymi",
+      "name": "console: 0 błędów poza dozwolonymi + 0 pageerror",
       "ok": true,
       "detail": "brak"
     }
@@ -50,21 +95,40 @@
   "consoleErrors": [],
   "pageErrors": [],
   "stats": {
-    "menu": {
+    "lowMenu": {
       "mean": 0.1107,
       "sd": 0.1293,
       "blackFrac": 0.003
     },
-    "intro": {
-      "mean": 0.3088,
+    "lowIntro": {
+      "mean": 0.3089,
       "sd": 0.174,
       "blackFrac": 0.185
     },
-    "gameplay": {
-      "mean": 0.2603,
-      "sd": 0.1045,
+    "lowGameplay": {
+      "mean": 0.2601,
+      "sd": 0.1048,
       "blackFrac": 0
     },
-    "dragMAD": 0.0475
+    "lowDrag": {
+      "mean": 0.2301,
+      "sd": 0.0911,
+      "blackFrac": 0
+    },
+    "ultraMenu": {
+      "mean": 0.1107,
+      "sd": 0.1293,
+      "blackFrac": 0.003
+    },
+    "parking": {
+      "mean": 0.3165,
+      "sd": 0.1611,
+      "blackFrac": 0
+    },
+    "pipes": {
+      "mean": 0.2221,
+      "sd": 0.112,
+      "blackFrac": 0
+    }
   }
 }
