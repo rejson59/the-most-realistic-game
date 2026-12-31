@@ -339,3 +339,27 @@ Three.js/web realizowane jako estetyka bodycam zamiast fotorealizmu UE:
 - **Tekstury 1024:** tapeta L0 (motyw skalowany ×2 = ta sama skala świata), dywan, podłogi
   parking/pipes (`concreteSlabTex` parametryzuje fugi od `w/2`), słupy 512.
 - Bramka PASS (marsz delta=0), regresja R 56/56. Dowód: `visual-audit/bodycam-l0-parking.png`.
+
+## AUDYT KLATKA PO KLATCE (reakcja na raport użytkownika: zniekształcenia / czarny ekran)
+
+Pełny naturalny przebieg intro (24 kadry co ~10 s czasu ściennego, LOW 480×270) + spawny lokacji,
+dwa pełne przebiegi + sonda segmentowa look16. Znalezione i naprawione defekty:
+
+- **Ziarno na czerni** (śnieg analogowy w ciemnych kadrach): bramkowanie luminancją
+  `0.12+0.88·smoothstep(0,.22,lum)` — czerń zostaje czysta.
+- **Ujęcie 1 (mieszkanie): kamera przyklejona do poduszki patrzyła w gołą ścianę/sufit**, kołdra
+  4 cm pod obiektywem zalewała kadr. Nowa reżyseria: otwarcie z boku łóżka (plan ogólny: okno
+  z żaluzjami, szafka z zegarem 6:47, łóżko), blend .3–.7 do wzroku=głowa przy siadaniu,
+  kołdra ku stopom + jaśniejsza, ekspozycja ujęcia 1.22, ambient .82.
+- **Ujęcie 4 (szklane drzwi): kamera 6 m przed bohaterem wchodziła w zamkniętą szybę** (solidna
+  zielona klatka) → 1.8 m przed bohaterem, drzwi otwierają się przed przejściem.
+- **Ujęcie 2 początek:** kamera 3 m/.38 w dół → 2.2 m/−.15 (ciemny kadr przy łóżku).
+- **Szyb/schody:** ambient rośnie w fazie upadku, podłoga intensywności świateł (pl1/pl2/pl3),
+  mniejszy roll kamery (.5→.3), ujęcie 7: ambient .3 + mgła .055 (koniec „czarnego ekranu”;
+  segment upadku celowo ciemny ~2–3 s, ale czytelny).
+- **Lobby:** mgła .05→.032 (koniec „mleka”). Dywan mieszkania mniej czerwony po grade.
+- Beczka 0.26→0.20 (mniej psychedeliczna na zbliżeniach intra).
+- Kanoniczność harness2 bez zmian (640 meshy, 4535 klatek, te same granice — zmiany tylko
+  w kamerach/światłach ujęć). Bramka PASS. Dowody: `visual-audit/audit-intro-{A,B,C}.png`.
+- Znany artefakt środowiska: kadry marszowe parkingu w SwiftShaderze (~3 fps) smużą przez
+  efekty temporalne — na prawdziwym GPU sprzętowym nie występuje (statyczne kadry bramki ostre).

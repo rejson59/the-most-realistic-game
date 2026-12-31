@@ -321,7 +321,7 @@ function bloomInit(){
       ' void main(){ vec4 fogPx=(uFogOn>0.5)? texture2D(tFog,vUv) : vec4(0.0);' +
       ' if(fogPx.r!=fogPx.r||fogPx.g!=fogPx.g||fogPx.b!=fogPx.b||fogPx.a!=fogPx.a) fogPx=vec4(0.0);' +
       ' float hzN=sin(vUv.x*289.0+uHzT*7.0)*sin(vUv.y*271.0-uHzT*5.3)+0.6*sin(vUv.x*113.0-uHzT*11.0);' +
-      ' vec2 bcen=vUv-0.5; float br2=dot(bcen,bcen); vec2 buv=clamp(0.5+bcen*(1.0-0.26*br2),vec2(0.002),vec2(0.998));' +
+      ' vec2 bcen=vUv-0.5; float br2=dot(bcen,bcen); vec2 buv=clamp(0.5+bcen*(1.0-0.20*br2),vec2(0.002),vec2(0.998));' +
       ' vec2 huv=buv+vec2(hzN,hzN*0.7)*0.0028*fogPx.a;' +
       ' vec2 caOff=bcen*br2*0.014; vec3 c; c.r=texture2D(tScene,huv+caOff).r; c.g=texture2D(tScene,huv).g; c.b=texture2D(tScene,huv-caOff).b;' +
       ' if(uMBOn>0.5){ vec2 mvel=texture2D(tVel,vUv).rg; if(mvel.r==mvel.r&&mvel.g==mvel.g){ float mvl=length(mvel); if(mvl>0.06){ mvel*=0.06/mvl; mvl=0.06; } if(mvl>0.0006){ float cDistM=azViewDistC(huv); vec3 acc=c; float wsum=1.0; for(int i=1;i<=4;i++){ float fi=float(i); float tw=(fi<=uMBTaps)?1.0:0.0; for(int s2=0;s2<2;s2++){ float sgn=(s2==0)?1.0:-1.0; vec2 moff=mvel*sgn*(fi*0.25); float tDistM=azViewDistC(clamp(vUv+moff,vec2(0.001),vec2(0.999))); float w=tw*(1.0-0.85*smoothstep(0.3,1.2,tDistM-cDistM))*(1.0-0.55*smoothstep(0.3,1.2,cDistM-tDistM)); vec3 tap=texture2D(tScene,clamp(huv+moff,vec2(0.001),vec2(0.999))).rgb; if(tap.r!=tap.r||tap.g!=tap.g||tap.b!=tap.b) w=0.0; acc+=tap*w; wsum+=w; } } c=acc/max(wsum,0.0001); } } }' +
@@ -349,7 +349,7 @@ function bloomInit(){
       ' c=c+uGradeLift*(1.0-c);' +
       ' c=clamp(c*gtint,0.0,1.0);' +
       ' float grN=fract(sin(dot(gl_FragCoord.xy*0.35+vec2(fract(uHzT*0.731)*137.0,fract(uHzT*0.317)*149.0),vec2(12.9898,78.233)))*43758.5453);' +
-      ' c+=(grN-0.5)*0.032*(1.0-c*0.35);' +
+      ' c+=(grN-0.5)*0.030*(1.0-c*0.35)*(0.12+0.88*smoothstep(0.0,0.22,dot(c,vec3(.2126,.7152,.0722))));' +
       ' c=clamp(c,0.0,1.0);' +
       ' if(c.r!=c.r||c.g!=c.g||c.b!=c.b) c=vec3(0.0);' +
       ' c=mix(c*12.92, 1.055*pow(c,vec3(1./2.4))-.055, step(vec3(.0031308),c));' +
@@ -5283,7 +5283,7 @@ const backWallTex=canvasTex(1024,512,(g,w,h)=>{   // BODYCAM: 1024px (motyw 2x k
   speckle(g,w,h,500,['#3a2d16','#7a6238'],1.5,4);
 },2,1);
 const backCarpetTex=canvasTex(1024,1024,(g,w,h)=>{   // BODYCAM: 1024px
-  g.fillStyle='#9a8660'; g.fillRect(0,0,w,h);
+  g.fillStyle='#8f7d5f'; g.fillRect(0,0,w,h);
   speckle(g,w,h,15000,['#6f5f3e','#a68d5e','#57492f','#bfa678'],1.5,4.5);
   for(let i=0;i<16;i++){ g.fillStyle='rgba(82,64,34,.20)'; g.beginPath();
     g.ellipse(Math.random()*w,Math.random()*h,rand(50,190),rand(30,100),rand(0,3),0,7); g.fill(); }
@@ -6760,13 +6760,13 @@ function buildIntro(){
   iBox(apt,new THREE.MeshStandardMaterial({color:0x4a3a2c,roughness:.6}),1.8,.35,3.2,-62.5,.18,-62); // łóżko
   iBox(apt,new THREE.MeshStandardMaterial({color:0xd8d2c4,roughness:.9}),1.7,.25,3.1,-62.5,.48,-62);
   iBox(apt,new THREE.MeshStandardMaterial({color:0xf0ead8,roughness:.9}),.9,.18,.6,-62.5,.66,-63.2);
-  const blanket=iBox(apt,new THREE.MeshStandardMaterial({color:0x74584a,roughness:1}),1.75,.14,2.3,-62.5,.64,-61.7);
+  const blanket=iBox(apt,new THREE.MeshStandardMaterial({color:0x8a6f5c,roughness:1}),1.75,.14,2.1,-62.5,.62,-61.15);   // SHOT1: koldra ku stopom (byla pod kamera)
   iBox(apt,wood,.7,.55,.5,-63.7,.28,-63.2);                        // szafka nocna
   iBox(apt,new THREE.MeshStandardMaterial({color:0x222226,roughness:.5}),.5,.28,.14,-63.7,.7,-63.2);
   sign(apt,signTex(['6:47'],'#8e2432','#e8e2cf'),.46,.24,-63.7,.72,-63.11,0);
   iBox(apt,new THREE.MeshBasicMaterial({color:0xffd9a0}),.13,.16,.13,-63.4,.66,-63.35);
   { const nl=new THREE.PointLight(0xffc98a,2.4,5.5,1.9); nl.position.set(-63.4,.82,-63.2); apt.add(nl); }
-  iBox(apt,new THREE.MeshStandardMaterial({color:0x7a2e35,roughness:1}),3.4,.03,2.2,-60.5,.02,-59.5); // dywan
+  iBox(apt,new THREE.MeshStandardMaterial({color:0x77624e,roughness:1}),3.4,.03,2.2,-60.5,.02,-59.5); // dywan (mniej czerwony po grade)
   iBox(apt,wood,2.2,2.4,.6,-64.6,1.2,-58);
   const floorCase=makeBriefcase(); floorCase.position.set(-57.2,.17,-59.4); floorCase.rotation.y=.5; apt.add(floorCase);
   CINE.apt={blanket,doorPivot,floorCase,
@@ -7042,7 +7042,7 @@ const cineShots=[
     MAN.root.position.set(-62.5,-.1,-62); MAN.hip.rotation.x=-1.52;
     const b=CINE.apt.blanket, bb=CINE.apt.blanketBase;
     b.position.copy(bb); b.rotation.x=0;
-    cineLastBeep=-1; amb.intensity=.58; scene.background.set(0x1a120c); scene.fog.color.set(0x2a1e14); scene.fog.density=.012;
+    cineLastBeep=-1; amb.intensity=.82; renderer.toneMappingExposure=1.22; scene.background.set(0x1a120c); scene.fog.color.set(0x2a1e14); scene.fog.density=.012;
   },
   update(u,t,dt){
     const ck=CINE.apt.clock;
@@ -7050,17 +7050,25 @@ const cineShots=[
     if(t>.5 && u<.35 && bi!==cineLastBeep){ cineLastBeep=bi; cineTone(bi%2?1175:1560,.09,'square',.035); CINE.alarmDip=.4; }
     CINE.alarmDip=(CINE.alarmDip||0)*Math.pow(.0005,dt);
     const bs=cineSmooth(.28,.5,u), bb=CINE.apt.blanketBase;
-    CINE.apt.blanket.position.set(bb.x, bb.y-bs*.38, bb.z+bs*1.15); CINE.apt.blanket.rotation.x=bs*.5;
-    const s2=cineSmooth(.38,.68,u);
+    CINE.apt.blanket.position.set(bb.x, bb.y-bs*.3, bb.z+bs*1.1); CINE.apt.blanket.rotation.x=bs*.5;
+    const s2=cineSmooth(.22,.48,u);   // SHOT1: siada wczesniej
     MAN.hip.rotation.x=cineLerp(-1.52,-.08,s2);
     MAN.root.position.y=-.1+s2*.1;
     MAN.legL.rotation.x=MAN.legR.rotation.x=-1.15*s2; if(MAN.legL.userData.mid) MAN.legL.userData.mid.rotation.x=.45*s2;
     MAN.armL.rotation.x=-.3*s2; MAN.armR.rotation.x=-.3*s2-1.2*cineSmooth(.1,.22,u)*(1-cineSmooth(.3,.45,u));
     // FP: wzrok = głowa. Leżąc twarz uniesiona ku oknu/sufitowi; siadając głowa obraca się w stronę drzwi
     const glance=cineSmooth(.14,.22,u)-cineSmooth(.3,.4,u);
-    MAN.head.rotation.x=cineLerp(.62,.38,s2)-CINE.alarmDip*.18-.12*glance-.08*Math.sin(s2*Math.PI);   // leżąc: twarz uniesiona od sufitu ku pokojowi (kierunek stopow) — widać kołdrę, dywan i drzwi; bez wyrzucania głowy do tyłu
+    MAN.head.rotation.x=cineLerp(-.32,-.05,s2)-CINE.alarmDip*.18-.12*glance-.08*Math.sin(s2*Math.PI);   // SHOT1 v2: lezac twarz ku oknu/szafce, siadajac ku pokojowi (audyt look14)   // leżąc: twarz uniesiona od sufitu ku pokojowi (kierunek stopow) — widać kołdrę, dywan i drzwi; bez wyrzucania głowy do tyłu
     MAN.head.rotation.y=1.25*cineSmooth(.4,.62,u)-1.35*glance;
-    cineHeadLook(0,0,(t>.5&&t<1.3)?.035:.006);
+    { const hb=cineSmooth(.3,.7,u);   // SHOT1 v3: otwarcie z boku lozka (plan), potem plynne przejscie do wzroku = glowa
+      if(hb<1){
+        MAN.head.updateWorldMatrix(true,false); MAN.head.getWorldPosition(_hHp); MAN.head.getWorldQuaternion(_hQ);
+        _hFw.set(0,0,1).applyQuaternion(_hQ);
+        cineCam(cineLerp(-63.9,_hHp.x,hb), cineLerp(1.48,_hHp.y+.08,hb), cineLerp(-59.5,_hHp.z,hb),
+                cineLerp(-62.4,_hHp.x+_hFw.x*6,hb), cineLerp(.9,_hHp.y+_hFw.y*6,hb), cineLerp(-62.2,_hHp.z+_hFw.z*6,hb),
+                (t>.5&&t<1.3)?.035:.006, null);
+      } else cineHeadLook(0,0,.006);
+    }
   } },
 { dur:8, subs:[[0,'Torba. Klucze. Kurtka.'],[3.2,'Drzwi. Szybko.'],[6,'Miasto już nie poczeka.']],
   enter(){
@@ -7069,7 +7077,7 @@ const cineShots=[
     MAN.handCase.visible=false;
     CINE.apt.floorCase.visible=true; CINE.apt.floorCase.position.copy(CINE.apt.floorCaseBase); CINE.apt.floorCase.rotation.set(0,.5,0);
     CINE.apt.doorPivot.rotation.y=0; CINE.doorCreak=false;
-    amb.intensity=.55; scene.background.set(0x241a12); scene.fog.color.set(0x2a2016); scene.fog.density=.028;
+    amb.intensity=.55; renderer.toneMappingExposure=1.12; scene.background.set(0x241a12); scene.fog.color.set(0x2a2016); scene.fog.density=.028;
   },
   update(u,t,dt){
     const mp=MAN.root.position;
@@ -7098,7 +7106,7 @@ const cineShots=[
     const eyeY=mp.y+1.62+(MAN.hip.position.y-.95);
     const fwdX=Math.sin(yaw2), fwdZ=Math.cos(yaw2);
     if(u<.5){
-      cineHeadCam(mp.x+fwdX*3,eyeY-.38,mp.z+fwdZ*3,.008);
+      cineHeadCam(mp.x+fwdX*2.2,eyeY-.15,mp.z+fwdZ*2.2,.008);   // AUDYT look14: kamera 3 m przed bohaterem zahaczala o ciemny katy/kołdrę
     } else if(u<.68){
       const fc2=CINE.apt.floorCase.position;
       cineHeadLook(0,0,.01);   // wzrok = głowa pochylona ku podnoszonej walizce
@@ -7168,7 +7176,7 @@ const cineShots=[
     CINE.street.glassL.position.x=CINE.street.glassL.userData.bx-of*1.45;
     CINE.street.glassR.position.x=CINE.street.glassR.userData.bx+of*1.45;
     const eyeY4=pr.y+1.62+Math.sin(cinePhase)*.05;
-    cineHeadCam(pr.x+pr.dx*6,eyeY4-.95,pr.z+pr.dz*6,.015);
+    cineHeadCam(pr.x+pr.dx*1.8,eyeY4-.45,pr.z+pr.dz*1.8,.015);
     camera.rotateZ(Math.sin(cinePhase)*.025);
   } },
 { dur:8, subs:[[0,'Winda.'],[2.8,'AWARIA.'],[5.2,'Schody. Ostatnia szansa.']],
@@ -7177,7 +7185,7 @@ const cineShots=[
     CINE.lobby.elevL.position.x=CINE.lobby.elevL.userData.bx;
     CINE.lobby.elevR.position.x=CINE.lobby.elevR.userData.bx;
     CINE.lobby.elevLampMat.color.setHex(0x551111);
-    amb.intensity=.5; scene.background.set(0x14161a); scene.fog.color.set(0x1c1f24); scene.fog.density=.05; if(AC&&buzzGain) buzzGain.gain.setTargetAtTime(.026,AC.currentTime,.5);
+    amb.intensity=.5; scene.background.set(0x14161a); scene.fog.color.set(0x1c1f24); scene.fog.density=.032; if(AC&&buzzGain) buzzGain.gain.setTargetAtTime(.026,AC.currentTime,.5);
   },
   update(u,t,dt){
     const L=CINE.lobby;
@@ -7240,7 +7248,7 @@ const cineShots=[
     const ST=CINE.stair, SZ=ST.SZ;
     const fovT=u<.68?78:(u>.82?66:72);
     camera.fov+=(fovT-camera.fov)*Math.min(1,dt*2.5); camera.updateProjectionMatrix();
-    amb.intensity=.22+.18*cineSmooth(0,.07,u);   // oko przyzwyczaja się do ciemności klatki
+    amb.intensity=.22+.18*cineSmooth(0,.07,u)+(u>.68? .2*cineSmooth(.68,.85,u):0);   // oko przyzwyczaja się do ciemności klatki (+ szyb nieczytany jako czarny ekran)
     if(u<.68){
       cinePhase+=dt*10.5; animMan(cinePhase,.6,.2);
       const pr=manAlong(STAIR_PATH, cineClamp(u/.68,0,1));
@@ -7284,15 +7292,15 @@ const cineShots=[
       MAN.armL.rotation.x=-2.05+Math.sin(t*24)*.3; MAN.armR.rotation.x=-1.8+Math.cos(t*27)*.3;
       MAN.head.rotation.x=cineLerp(MAN.head.rotation.x,.7,fk);   // głowa trzymana twarzą w dół — wzrok = głowa przez cały tumbling
       cineHeadLook(0,0,.04+fk*.05);
-      camera.rotateZ(Math.sin(t*2.3)*.18+fk*.5);
+      camera.rotateZ(Math.sin(t*2.3)*.18+fk*.3);
     }
     // glitch: światło, stopnie, podłoga
     const glitchAmp=cineSmooth(.35,.85,u);
     const flT= u<.35? (Math.random()<.02?.4:1) : (Math.random()<glitchAmp*.5? .15+Math.random()*.5 : 1);
     ST.flSm=cineLerp(ST.flSm!=null?ST.flSm:1, flT, Math.min(1,dt*18)); const fl=ST.flSm;   // migotanie światła wygładzone — zero losowego strobo klatka-po-klatce
     ST.fl2Sm=cineLerp(ST.fl2Sm!=null?ST.fl2Sm:1, (Math.random()<glitchAmp*.4?.2:1), Math.min(1,dt*18));
-    ST.pl1.intensity=16*fl; ST.pl2.intensity=12*ST.fl2Sm;
-    if(ST.pl3) ST.pl3.intensity=4.5+Math.sin(t*2.2)*1.3*(1+glitchAmp);
+    ST.pl1.intensity=16*Math.max(fl,u>.68?.42:.15); ST.pl2.intensity=12*Math.max(ST.fl2Sm,u>.68?.38:.15);
+    if(ST.pl3) ST.pl3.intensity=4.5+Math.sin(t*2.2)*1.3*(1+glitchAmp)+(u>.68? 7*cineSmooth(.68,.85,u):0);   // AUDYT: swiatlo szybu przy upadku (koniec czarnych klatek)
     for(let fi=0;fi<ST.fixMats.length;fi++){ const fp=fl*(0.82+0.18*Math.sin(t*12.7+fi*2.4)); ST.fixMats[fi].color.setRGB(fp,fp*.94,fp*.82); }
     // SCIANY tez glitchuja (ten sam rytm co swiatla): krotkie przesuniecia segmentow co ~0,09 s + migotanie materialu
     if(ST.wallMat){
@@ -7353,7 +7361,7 @@ const cineShots=[
         document.getElementById('cineFade').style.opacity=0;
     CINE.lastWind=-1; CINE.windNext=0;
     { const ct=document.getElementById('cineTop'), cb=document.getElementById('cineBottom'); if(ct)ct.style.height=''; if(cb)cb.style.height=''; }
-    amb.intensity=.1; scene.background.set(0x050606); scene.fog.color.set(0x050606); scene.fog.density=.09;
+    amb.intensity=.3; renderer.toneMappingExposure=1.12; scene.background.set(0x0a0d0e); scene.fog.color.set(0x0a0d0e); scene.fog.density=.055;
   },
   update(u,t,dt){
     const y=-9.5-u*u*20;
