@@ -363,3 +363,9 @@ dwa pełne przebiegi + sonda segmentowa look16. Znalezione i naprawione defekty:
   w kamerach/światłach ujęć). Bramka PASS. Dowody: `visual-audit/audit-intro-{A,B,C}.png`.
 - Znany artefakt środowiska: kadry marszowe parkingu w SwiftShaderze (~3 fps) smużą przez
   efekty temporalne — na prawdziwym GPU sprzętowym nie występuje (statyczne kadry bramki ostre).
+
+## FULLSCREEN (przycisk ⛶ w prawym górnym rogu)
+
+Stały przycisk `#fsBtn` (z-index 60, nad winietą/overlayami): klik = `document.documentElement.requestFullscreen()`
+z `.catch` (gdy iframe/podgląd blokuje — etykieta informuje), ponowny klik lub ESC = wyjście; etykieta
+synchronizowana przez `fullscreenchange`. Weryfikacja look17 w Chromium: enter/exit + zmiana etykiety, 0 błędów.

@@ -81,6 +81,8 @@
   .specBtn:hover{border-color:var(--amber);color:var(--paper)}
   .specBtn.active{background:var(--amber);color:var(--ink);font-weight:bold}
   .specBtn.danger{color:#f0a08a;border-color:rgba(200,85,61,.5)}
+  #fsBtn{position:fixed;right:12px;top:12px;z-index:60;background:rgba(10,10,8,.55);color:#e9e2cf;border:1px solid rgba(233,226,207,.35);border-radius:6px;padding:7px 12px;font-size:12px;letter-spacing:.08em;cursor:pointer}
+  #fsBtn:hover{border-color:rgba(233,226,207,.8);background:rgba(30,28,20,.75)}
   .specBtn.danger:hover{background:rgba(200,85,61,.25)}
   #endlessHud{position:fixed;left:16px;bottom:16px;z-index:20;display:none;background:var(--panel);border:1px solid var(--line);
     padding:10px 14px;font-size:12px;line-height:1.7;color:#cfc6ad;max-width:88vw}
@@ -121,6 +123,7 @@
 <body>
 <div id="app"></div>
 <div id="vignette"></div><div id="fade"></div>
+<button id="fsBtn" title="Pełny ekran (klik) / ESC aby wyjść">⛶ FULLSCREEN</button>
 
 <div id="hud">
   <div id="tablet">
@@ -8209,6 +8212,19 @@ window.__azChunkAudit=function(){   // GPU GATE 2.2: audyt runtime chunkow (NaN 
   setTimeout(azShaderTelemetry, 4000);
 }catch(e){}
 setTimeout(()=>{ const f=$('fade'); f.style.opacity=0; },250);
+/* FULLSCREEN: przycisk #fsBtn (prawy gorny rog) — requestFullscreen na dokumencie; ESC wychodzi natywnie */
+try{
+  const fsBtn=document.getElementById('fsBtn');
+  const azFsSync=()=>{ if(fsBtn) fsBtn.textContent=document.fullscreenElement? '⛶ WYJDŹ Z FULLSCREEN' : '⛶ FULLSCREEN'; };
+  if(fsBtn) fsBtn.addEventListener('click',()=>{
+    try{
+      if(document.fullscreenElement){ document.exitFullscreen(); }
+      else{ const pr=document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen(); if(pr&&pr.catch) pr.catch(()=>{ if(fsBtn) fsBtn.textContent='⛶ FULLSCREEN (niedostępny w tym oknie)'; }); }
+    }catch(e){}
+  });
+  document.addEventListener('fullscreenchange',azFsSync);
+  azFsSync();
+}catch(e){}
 
 /* ---------------- SPECTATOR: lot, skoki do poziomów, showcase momentów ---------------- */
 function specGo(level){
