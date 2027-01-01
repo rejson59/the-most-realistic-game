@@ -369,3 +369,20 @@ dwa pełne przebiegi + sonda segmentowa look16. Znalezione i naprawione defekty:
 Stały przycisk `#fsBtn` (z-index 60, nad winietą/overlayami): klik = `document.documentElement.requestFullscreen()`
 z `.catch` (gdy iframe/podgląd blokuje — etykieta informuje), ponowny klik lub ESC = wyjście; etykieta
 synchronizowana przez `fullscreenchange`. Weryfikacja look17 w Chromium: enter/exit + zmiana etykiety, 0 błędów.
+
+## BUGHUNT look18 (sweep runtime + suwak rozdzielczosci renderu)
+
+Sweep Chromium po wszystkich trybach (L0 marsz/sprint/latarka/pauza/resize, spectator 7/8/9/0 + lot,
+parking, pipes) znalazł 2 klasy błędów — naprawione:
+
+- **Woda pool: błąd kompilacji fragmentu.** `addWaterShader` mutowała `vNormalUv` (nazwa sprzed
+  r151; w r160 varying to `vNormalMapUv`, a WebGL2 i tak zabrania zapisu varyingów fragmentu).
+  Naprawa: lokalna kopia chunka `normal_fragment_maps` r160 z perturbowanym `azNUv`.
+  Objaw wcześniej: pool endless (spectator 8) z martwym shaderem wody.
+- **`compileAsync` race (pageerror `isReady`)**: poller r160 wybuchał, gdy program znikał z cache
+  (dispose chunków przy przełączaniu spectator) przed zakończeniem kompilacji. Naprawa: sync
+  `renderer.compile` w `azPrecompileAll`/`azPrecompileObj` (hitch na generowaniu chunku zamiast
+  crasha; fade maskuje przełączenia scen).
+- Pełny sweep po naprawach: **0 błędów** we wszystkich segmentach; audyty chunków czyste.
+- **Suwak rozdzielczości renderu** (menu, 50/75/100%): mnożnik `azResScale` na DRS w `azApplyDRS`,
+  zapis localStorage, startowa aktywacja przycisku ze stanu. Bramka PASS.

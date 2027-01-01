@@ -193,6 +193,10 @@
     <button class="btn ghost azqBtn" data-q="medium">SREDNIA</button>
     <button class="btn ghost azqBtn" data-q="high">WYSOKA</button>
     <button class="btn ghost azqBtn on" data-q="ultra">ULTRA</button><br><br>
+    <span style="letter-spacing:.3em;font-size:11px;opacity:.65">ROZDZIELCZOŚĆ RENDERU</span><br><br>
+    <button class="btn ghost azrBtn" data-rs="0.5">50%</button>
+    <button class="btn ghost azrBtn" data-rs="0.75">75%</button>
+    <button class="btn ghost azrBtn on" data-rs="1">100%</button><br><br>
     <button class="btn" id="netBtn">◎ SESJA SIECIOWA — WSPOLNE ZWIEDZANIE (SERWER: node server/netServer.mjs)</button><br><br>
     <button class="btn ghost" id="netSpecBtn">◎ OBSERWUJ SESJE (SPECTATOR)</button><br><br>
     <button class="btn ghost" id="telemBtn">◎ TELEMETRIA SESJI: WYL (klik = wlacz + wyslij snapshot diagnostyczny)</button> <button class="btn ghost" id="telemSendBtn" style="display:none">WYŚLIJ TERAZ</button> <span id="telemStatus" style="font-size:11px;opacity:.7"></span>
@@ -868,21 +872,37 @@ function addWaterShader(mat){
         diffuseColor.a*=smoothstep(-0.02,0.03,azDeff)*(1.0-azFoam*0.3);
       }`)
       .replace('#include <normal_fragment_maps>', `#ifdef USE_NORMALMAP
+      vec2 azNUv=vNormalMapUv;
       {
         vec2 azFuv=vAzWPos*0.045+vec2(uAzTimeF*0.0045,uAzTimeF*0.0016);
         vec3 azFlow=texture2D(uFlowTex,azFuv).rgb;
         vec2 azDist=(azFlow.rg*2.0-1.0)*azFlow.b;
-        vNormalUv+=azDist*0.03;
+        azNUv+=azDist*0.03;
         vec2 azCell=floor(vAzWPos*2.2);
         float azH=azHashW(azCell);
         float azPh=fract(uAzTimeF*0.6+azH*7.0);
         vec2 azCp=fract(vAzWPos*2.2)-0.5;
         float azRr=length(azCp);
         float azRing=smoothstep(0.5,0.05,abs(azRr-azPh*0.48))*(1.0-azPh)*uRainF;
-        vNormalUv+=azCp*azRing*0.05;
+        azNUv+=azCp*azRing*0.05;
       }
       #endif
-      #include <normal_fragment_maps>`);
+      #ifdef USE_NORMALMAP_OBJECTSPACE
+      normal = texture2D( normalMap, azNUv ).xyz * 2.0 - 1.0;
+      #ifdef FLIP_SIDED
+      normal = - normal;
+      #endif
+      #ifdef DOUBLE_SIDED
+      normal = normal * faceDirection;
+      #endif
+      normal = normalize( normalMatrix * normal );
+      #elif defined( USE_NORMALMAP_TANGENTSPACE )
+      vec3 mapN = texture2D( normalMap, azNUv ).xyz * 2.0 - 1.0;
+      mapN.xy *= normalScale;
+      normal = normalize( tbn * mapN );
+      #elif defined( USE_BUMPMAP )
+      normal = perturbNormalArb( - vViewPosition, normal, dHdxy_fwd(), faceDirection );
+      #endif`);   // AUDYT look18: WebGL2 nie pozwala zapisywac varyingow fragmentu — perturbowane UV w lokalnej kopii chunka r160
   };
   mat.needsUpdate=true;
   return mat;
@@ -3445,11 +3465,12 @@ const azFrameStats={ frames:0, avgMs:16.7, low1Fps:60, emaMs:16.7, drsScale:1, t
   dopplerRate:1, tramOn:false, zoneWet:0, bedWind:0, bedWater:0, bedEngine:0 };
 try{ if(typeof scene!=='undefined'&&scene) scene.userData.azFrameStats=azFrameStats; }catch(e){}
 const azFrRing=new Float32Array(600);
+let azResScale=1; try{ const _rs=parseFloat(localStorage.getItem('azResScale')); if([.5,.75,1].indexOf(_rs)>=0) azResScale=_rs; }catch(e){}   // reczna skala rozdzielczosci renderu (mnoznik na DRS)
 let azFrIdx=0, azFrCount=0, azFrCool=2, azFrBadStreak=0, azFrGoodStreak=0, azBasePR=0;
 function azApplyDRS(){
   try{
     if(!azBasePR){ try{ azBasePR=renderer.getPixelRatio? renderer.getPixelRatio() : Math.min((typeof devicePixelRatio!=='undefined'?devicePixelRatio:1),2); }catch(e){ azBasePR=1; } }
-    const pr=Math.max(.35,azBasePR*azFrameStats.drsScale);
+    const pr=Math.max(.2,azBasePR*azFrameStats.drsScale*azResScale);
     if(renderer.setPixelRatio) renderer.setPixelRatio(pr);
     if(renderer.setSize) renderer.setSize(innerWidth,innerHeight);
     try{ camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix(); }catch(e){}
@@ -3493,14 +3514,13 @@ function azFrameTick(dtR){
   }
 }
 function azPrecompileAll(tag){
-  try{
-    if(renderer.compileAsync){ const p=renderer.compileAsync(scene,camera); azFrameStats.compiles++; if(p&&p.then) p.then(()=>{},()=>{}); }
-    else if(renderer.compile){ renderer.compile(scene,camera); azFrameStats.compiles++; }
+  try{   // AUDYT look18: compileAsync r160 wybucha (isReady) gdy program zniknie z cache przed pollowaniem — sync compile eliminuje klase race
+    if(renderer.compile){ renderer.compile(scene,camera); azFrameStats.compiles++; }
   }catch(e){}
 }
 function azPrecompileObj(obj){
   try{
-    if(renderer.compileAsync){ const p=renderer.compileAsync(obj,camera,scene); azFrameStats.chunksCompiled++; if(p&&p.then) p.then(()=>{},()=>{}); }
+    if(renderer.compile){ renderer.compile(obj,camera,scene); azFrameStats.chunksCompiled++; }
   }catch(e){}
 }
 const AZ_PRESETS={
@@ -3524,6 +3544,7 @@ function azApplyPreset(name){
   try{ const bs=document.querySelectorAll('.azqBtn'); for(let i=0;i<bs.length;i++) bs[i].classList.toggle('on',bs[i].dataset.q===name); }catch(e){}
 }
 try{ const _qb=document.querySelectorAll('.azqBtn'); for(let i=0;i<_qb.length;i++){ const _b=_qb[i]; _b.addEventListener('click',()=>azApplyPreset(_b.dataset.q)); } }catch(e){}
+try{ const _rb=document.querySelectorAll('.azrBtn'); for(let i=0;i<_rb.length;i++){ const _b=_rb[i]; _b.classList.toggle('on',parseFloat(_b.dataset.rs)===azResScale); _b.addEventListener('click',()=>{ azResScale=parseFloat(_b.dataset.rs)||1; try{ localStorage.setItem('azResScale',String(azResScale)); }catch(e){} for(let j=0;j<_rb.length;j++) _rb[j].classList.toggle('on',_rb[j]===_b); azApplyDRS(); }); } }catch(e){}
 function azMakeIR(dur,decay){
   const len=Math.max(1,(AC.sampleRate*dur)|0);
   const buf=AC.createBuffer(2,len,AC.sampleRate);
